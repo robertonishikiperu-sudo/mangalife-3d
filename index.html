@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MangaLife 3D</title>
+<meta name="theme-color" content="#e8202a">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:Bangers;src:url(fonts/bangers.woff2) format('woff2')}
+@font-face{font-family:'Comic Neue';font-weight:700;src:url(fonts/comic-neue-700.woff2) format('woff2')}
+html,body{margin:0;height:100%;overflow:hidden;background:#111;color:#111;font:700 18px 'Comic Neue',sans-serif}
+canvas{display:block;touch-action:none}
+#top{position:fixed;left:0;right:0;top:0;padding:14px 18px;display:flex;align-items:center;gap:14px;pointer-events:none}
+#top h1{margin:0;font:400 44px/1 Bangers,Impact,sans-serif;color:#fff;letter-spacing:1px;text-shadow:3px 3px 0 #e8202a,-2px -2px 0 #111,2px -2px 0 #111,-2px 2px 0 #111}
+#top span{background:#ffd400;border:3px solid #111;border-radius:10px;padding:2px 10px;font:400 22px Bangers,Impact,sans-serif;letter-spacing:1px}
+#ui{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:min(96vw,900px)}
+.b{min-height:58px;padding:8px 22px;border:4px solid #111;border-radius:14px;background:#fff;box-shadow:4px 4px 0 #111;font:400 26px Bangers,Impact,sans-serif;letter-spacing:1px;cursor:pointer;color:#111}
+.b.red{background:#e8202a;color:#fff}
+.b:disabled{opacity:.45;cursor:default}
+#msg{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#fbfaf7;border:3px solid #111;border-radius:12px;padding:8px 16px;max-width:92vw;text-align:center;box-shadow:4px 4px 0 #111}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="top"><h1>MangaLife</h1><span>3D</span></div>
+<p id="msg"></p>
+<div id="ui">
+  <label class="b"><span id="tPick"></span><input type="file" id="fPick" accept="image/*" multiple hidden></label>
+  <button class="b red" id="bVR" disabled></button>
+  <button class="b" id="bMR" hidden></button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+
+/* ---------- textos (4 idiomas, como la app) ---------- */
+const LANGS=['es','en','ja','pt'];let lp='auto';try{lp=localStorage.getItem('ml_lang')||'auto'}catch(e){}
+const LANG=LANGS.includes(lp)?lp:(n=>LANGS.includes(n)?n:'en')(String((navigator.languages&&navigator.languages[0])||navigator.language||'es').toLowerCase().slice(0,2));
+const TX={
+ es:{pick:'Elegir mis fotos',vr:'Entrar en 3D (VR)',mr:'Ver en mi sala (MR)',hi:'Arrastra para mirar alrededor. Toca una viñeta para acercarla.',hivr:'En el visor: apunta y aprieta el gatillo para acercar una foto. Botón lateral: cambiar fotos.',noxr:'Abre esta página en el navegador del Meta Quest para verla en 3D.',got:n=>`${n} fotos listas`,welcome:'¡Bienvenido a MangaLife 3D!',center:'Tus fotos en 3D',sfx:['¡BOOM!','ドン!','¡ZAS!','¡WOW!','ゴゴゴ']},
+ en:{pick:'Choose my photos',vr:'Enter 3D (VR)',mr:'See it in my room (MR)',hi:'Drag to look around. Tap a panel to bring it closer.',hivr:'In the headset: point and pull the trigger to bring a photo closer. Grip button: change photos.',noxr:'Open this page in the Meta Quest browser to see it in 3D.',got:n=>`${n} photos ready`,welcome:'Welcome to MangaLife 3D!',center:'Your photos in 3D',sfx:['BOOM!','ドン!','ZAP!','WOW!','ゴゴゴ']},
+ ja:{pick:'写真を選ぶ',vr:'3Dで見る(VR)',mr:'部屋で見る(MR)',hi:'ドラッグで見回す。コマをタップすると近づきます。',hivr:'ヘッドセット: コマを指してトリガーで拡大。グリップボタンで写真を切り替え。',noxr:'Meta Questのブラウザで開くと3Dで見られます。',got:n=>`${n}枚の写真を準備しました`,welcome:'MangaLife 3Dへようこそ!',center:'写真を3Dで',sfx:['ドーン!','ドン!','ズバッ!','ワーッ!','ゴゴゴ']},
+ pt:{pick:'Escolher minhas fotos',vr:'Entrar em 3D (VR)',mr:'Ver na minha sala (MR)',hi:'Arraste para olhar ao redor. Toque num quadro para aproximá-lo.',hivr:'No óculos: aponte e aperte o gatilho para aproximar uma foto. Botão lateral: trocar fotos.',noxr:'Abra esta página no navegador do Meta Quest para ver em 3D.',got:n=>`${n} fotos prontas`,welcome:'Bem-vindo ao MangaLife 3D!',center:'Suas fotos em 3D',sfx:['BUM!','ドン!','ZÁS!','UAU!','ゴゴゴ']}
+}[LANG];
+document.documentElement.lang=LANG;
+const $=s=>document.querySelector(s);
+$('#tPick').textContent=TX.pick;$('#bVR').textContent=TX.vr;$('#bMR').textContent=TX.mr;
+const msg=t=>{$('#msg').textContent=t};msg(TX.hi);
+
+/* ---------- escena ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.xr.enabled=true;
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.05,100);camera.position.set(0,1.6,0);
+const world=new THREE.Group();scene.add(world);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+const tex=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
+const rnd=(s=>()=>(s=(s*1664525+1013904223)>>>0)/4294967296)(7);
+
+/* cielo: líneas de acción de manga que apuntan a la viñeta central */
+function skyCanvas(){
+  const c=document.createElement('canvas');c.width=2048;c.height=1024;const g=c.getContext('2d');
+  g.fillStyle='#fbfaf7';g.fillRect(0,0,2048,1024);
+  for(let i=0;i<260;i++){const x=rnd()*2048,w=1+rnd()*9;g.fillStyle=rnd()<.12?'#e8202a':'#111';g.globalAlpha=.55+rnd()*.45;g.fillRect(x,0,w,1024)}
+  g.globalAlpha=1;
+  const gr=g.createLinearGradient(0,0,0,1024);gr.addColorStop(0,'#fbfaf7');gr.addColorStop(.18,'#fbfaf700');gr.addColorStop(.85,'#fbfaf700');gr.addColorStop(1,'#fbfaf7');g.fillStyle=gr;g.fillRect(0,0,2048,1024);
+  return c;
+}
+const sky=new THREE.Mesh(new THREE.SphereGeometry(40,64,32),new THREE.MeshBasicMaterial({map:tex(skyCanvas()),side:THREE.BackSide}));
+sky.rotation.x=-Math.PI/2;sky.position.y=1.6;scene.add(sky);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(6,64),new THREE.MeshBasicMaterial({color:0x2a2724,transparent:true,opacity:.35}));
+floor.rotation.x=-Math.PI/2;scene.add(floor);
+
+/* ---------- fotos ---------- */
+let photos=[];
+function placeholder(i){
+  const hues=['#ffd400','#4cc9f0','#ff6b6b','#80ed99','#c77dff','#ff9f1c','#f4f1de'];
+  const c=document.createElement('canvas');c.width=512;c.height=384;const g=c.getContext('2d'),cx=120+rnd()*270,cy=100+rnd()*180;
+  g.fillStyle=hues[i%hues.length];g.fillRect(0,0,512,384);g.strokeStyle='#111';
+  for(let k=0;k<70;k++){const a=rnd()*7,r1=60+rnd()*40;g.lineWidth=1+rnd()*3;g.beginPath();g.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);g.lineTo(cx+Math.cos(a)*800,cy+Math.sin(a)*800);g.stroke()}
+  g.fillStyle='#fff';g.beginPath();g.arc(cx,cy,62,0,7);g.fill();g.lineWidth=5;g.stroke();
+  g.fillStyle='#111';g.font='64px Bangers, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(i+1),cx,cy+3);
+  return c;
+}
+function drawCover(g,img,x,y,w,h){const iw=img.width,ih=img.height,s=Math.max(w/iw,h/ih),dw=iw*s,dh=ih*s;g.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
+async function toBitmap(blob){try{const b=await createImageBitmap(blob);const s=Math.min(1,1024/Math.max(b.width,b.height));if(s===1)return b;
+  const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close&&b.close();return c}catch(e){return null}}
+
+/* ---------- viñetas en una pared curva alrededor tuyo ---------- */
+const R=2.6,panels=[];
+function panelCanvas(p){
+  const g=p.ctx,W=p.c.width,H=p.c.height,b=14;
+  g.fillStyle='#111';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.fillRect(b-4,b-4,W-2*b+8,H-2*b+8);
+  g.save();g.beginPath();g.rect(b,b,W-2*b,H-2*b);g.clip();drawCover(g,p.img,b,b,W-2*b,H-2*b);g.restore();
+  p.mat.map.needsUpdate=true;
+}
+function makePanel(ang,y,w,h,img,big){
+  const c=document.createElement('canvas');c.width=big?1280:640;c.height=Math.round(c.width*h/w);
+  const mat=new THREE.MeshBasicMaterial({map:tex(c)});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);
+  const home=new THREE.Object3D();home.position.set(Math.sin(ang)*R*(big?1.05:1),y,-Math.cos(ang)*R*(big?1.05:1));home.lookAt(0,y,0);
+  home.rotateZ((rnd()*2-1)*(big?.01:.06));
+  m.position.copy(home.position);m.quaternion.copy(home.quaternion);world.add(m);
+  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:0x111111,transparent:true,opacity:.35}));
+  shadow.position.set(.025,-.025,-.01);m.add(shadow);
+  const p={m,c,ctx:c.getContext('2d'),mat,img,home,big,flip:0,next:null,focus:0};panelCanvas(p);panels.push(p);return p;
+}
+const deg=Math.PI/180;
+const layout=[];
+[-62,-41,-20,0,20,41,62].forEach(a=>layout.push([a*deg,2.38,.62,.44]));
+[-62,-41,-20,0,20,41,62].forEach(a=>layout.push([a*deg,.82,.62,.44]));
+[[-62,1.6],[-41,1.6],[41,1.6],[62,1.6]].forEach(([a,y])=>layout.push([a*deg,y,.6,.66]));
+let center;
+function buildPanels(){
+  panels.splice(0).forEach(p=>world.remove(p.m));
+  layout.forEach(([a,y,w,h],i)=>makePanel(a,y,w,h,photos[i%photos.length]||placeholder(i)));
+  center=makePanel(0,1.6,1.42,.86,centerArt(),true);
+}
+function centerArt(){
+  if(photos.length)return photos[Math.floor(rnd()*photos.length)];
+  const c=document.createElement('canvas');c.width=1280;c.height=780;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,1280,780);g.strokeStyle='#111';
+  for(let k=0;k<110;k++){const a=k*Math.PI*2/110;g.lineWidth=k%3?3:8;g.beginPath();g.moveTo(640+Math.cos(a)*230,390+Math.sin(a)*150);g.lineTo(640+Math.cos(a)*1400,390+Math.sin(a)*1400);g.stroke()}
+  g.fillStyle='#e8202a';g.beginPath();g.ellipse(640,390,330,190,0,0,7);g.fill();g.lineWidth=10;g.stroke();
+  g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='150px Bangers, Impact, sans-serif';g.fillText('MangaLife',640,360);
+  g.font='bold 46px "Comic Neue", sans-serif';g.fillText(TX.center,640,470);return c;
+}
+
+/* ---------- onomatopeyas y globo en 3D ---------- */
+const sprites=[];
+function sfxSprite(t,col){
+  const c=document.createElement('canvas');c.width=640;c.height=300;const g=c.getContext('2d');
+  g.font='170px Bangers, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+  g.lineWidth=26;g.strokeStyle='#111';g.strokeText(t,330,160);g.fillStyle='#e8202a';g.fillText(t,342,172);g.fillStyle=col;g.fillText(t,330,160);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(c),transparent:true,depthWrite:false}));s.scale.set(.9,.42,1);return s;
+}
+function bubble(t){
+  const c=document.createElement('canvas');c.width=900;c.height=420;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=14;g.beginPath();g.ellipse(450,180,420,160,0,0,7);g.fill();g.stroke();
+  g.beginPath();g.moveTo(330,320);g.lineTo(250,410);g.lineTo(420,330);g.closePath();g.fill();g.stroke();
+  g.fillStyle='#fff';g.beginPath();g.ellipse(450,180,405,146,0,0,7);g.fill();
+  g.fillStyle='#111';g.font='bold 58px "Comic Neue", sans-serif';g.textAlign='center';g.textBaseline='middle';
+  const words=t.split(' '),lines=[''];words.forEach(w=>{const L=lines[lines.length-1];if(g.measureText(L+' '+w).width>680&&L)lines.push(w);else lines[lines.length-1]=(L?L+' ':'')+w});
+  lines.forEach((l,i)=>g.fillText(l,450,180+(i-(lines.length-1)/2)*66));
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(c),transparent:true,depthWrite:false}));s.scale.set(.95,.44,1);return s;
+}
+function addDecor(){
+  sprites.splice(0).forEach(s=>world.remove(s.o));
+  const spots=[[-30,2.0,'#ffd400'],[31,2.05,'#fff'],[-51,1.2,'#fff'],[52,1.15,'#ffd400'],[10,.42,'#ffd400']];
+  TX.sfx.forEach((t,i)=>{const [a,y,col]=spots[i],o=sfxSprite(t,col),r=2.15;o.position.set(Math.sin(a*deg)*r,y,-Math.cos(a*deg)*r);world.add(o);sprites.push({o,y,ph:i*1.3,base:o.scale.clone()})});
+  const b=bubble(TX.welcome);b.position.set(-.55,2.12,-2.2);world.add(b);sprites.push({o:b,y:2.12,ph:.5,base:b.scale.clone()});
+}
+
+/* ---------- cambio de fotos con giro ---------- */
+let nextSwap=performance.now()+5000;
+function swapOne(){
+  const L=panels.filter(p=>!p.flip&&!p.focus);if(!L.length)return;const p=L[Math.floor(rnd()*L.length)];
+  p.next=p.big?centerArt():(photos.length?photos[Math.floor(rnd()*photos.length)]:placeholder(Math.floor(rnd()*30)));p.flip=performance.now();
+}
+function swapAll(){panels.forEach((p,i)=>setTimeout(()=>{if(!p.flip&&!p.focus){p.next=p.big?centerArt():(photos.length?photos[(i+Math.floor(rnd()*99))%photos.length]:placeholder(Math.floor(rnd()*30)));p.flip=performance.now()}},i*70))}
+
+/* ---------- acercar una viñeta ---------- */
+let focused=null;const tmpV=new THREE.Vector3(),tmpQ=new THREE.Quaternion();
+function toggleFocus(p){
+  if(focused&&focused!==p)focused.focus=-1;
+  if(p.focus>0){p.focus=-1;focused=null}else{p.focus=1;focused=p}
+}
+const ray=new THREE.Raycaster();
+function hitPanel(origin,dir){ray.set(origin,dir);const h=ray.intersectObjects(panels.map(p=>p.m),false)[0];return h&&panels.find(p=>p.m===h.object)}
+
+/* ---------- controles: ratón / dedo (pantalla) ---------- */
+let yaw=0,pitch=0,drag=null;
+renderer.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false}});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;
+  yaw=drag.yaw+dx*.004;pitch=Math.max(-1.1,Math.min(1.1,drag.pitch+dy*.004))});
+addEventListener('pointerup',e=>{if(drag&&!drag.moved){const m=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(m,camera);
+  const h=ray.intersectObjects(panels.map(p=>p.m),false)[0];const p=h&&panels.find(q=>q.m===h.object);if(p)toggleFocus(p);else if(focused)toggleFocus(focused)}drag=null});
+
+/* ---------- controles del visor (Quest): rayo + gatillo, botón lateral cambia fotos ---------- */
+for(let i=0;i<2;i++){
+  const ctl=renderer.xr.getController(i);scene.add(ctl);
+  const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-1)]),new THREE.LineBasicMaterial({color:0xe8202a}));
+  line.scale.z=4;ctl.add(line);
+  ctl.addEventListener('select',()=>{tmpV.set(0,0,-1).applyQuaternion(ctl.getWorldQuaternion(tmpQ));const p=hitPanel(ctl.getWorldPosition(new THREE.Vector3()),tmpV.clone());if(p)toggleFocus(p);else if(focused)toggleFocus(focused)});
+  ctl.addEventListener('squeeze',swapAll);
+}
+
+/* ---------- entrar al visor ---------- */
+let mode=null;
+async function start(m){
+  try{const s=await navigator.xr.requestSession(m,{optionalFeatures:['local-floor','hand-tracking']});
+    mode=m;renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);
+    sky.visible=floor.visible=m!=='immersive-ar';
+    s.addEventListener('end',()=>{mode=null;sky.visible=floor.visible=true;world.position.set(0,0,0);world.rotation.set(0,0,0);msg(TX.hi)});
+    setTimeout(recenter,600);
+  }catch(e){msg(TX.noxr)}
+}
+function recenter(){ // pone el cuadro a la altura de tus ojos y frente a ti
+  const xc=renderer.xr.getCamera();const p=new THREE.Vector3(),d=new THREE.Vector3();xc.getWorldPosition(p);xc.getWorldDirection(d);
+  world.position.set(p.x,p.y-1.6,p.z);world.rotation.y=Math.atan2(-d.x,-d.z);
+}
+$('#bVR').onclick=()=>start('immersive-vr');$('#bMR').onclick=()=>start('immersive-ar');
+if(navigator.xr){
+  navigator.xr.isSessionSupported('immersive-vr').then(ok=>{$('#bVR').disabled=!ok;if(!ok)msg(TX.hi+' '+TX.noxr);else msg(TX.hivr)}).catch(()=>{});
+  navigator.xr.isSessionSupported('immersive-ar').then(ok=>{$('#bMR').hidden=!ok}).catch(()=>{});
+}else msg(TX.hi+' '+TX.noxr);
+
+/* ---------- fotos: las elegidas o las guardadas en MangaLife web ---------- */
+$('#fPick').onchange=async e=>{const L=[];for(const f of e.target.files){const b=await toBitmap(f);if(b)L.push(b)}e.target.value='';if(L.length){photos=L;buildPanels();msg(TX.got(L.length))}};
+async function fromApp(){ // mismo sitio que la versión web: reutiliza el álbum de MangaLife
+  try{const db=await new Promise((ok,ko)=>{const q=indexedDB.open('mangalife',1);q.onupgradeneeded=()=>{q.transaction.abort();ko()};q.onsuccess=()=>ok(q.result);q.onerror=ko});
+    const get=k=>new Promise(r=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()});
+    const st=await get('state');if(!st||!st.lib||!st.lib.length)return;const L=[];
+    for(const id of st.lib.slice(0,40)){const b=await get('img:'+id);if(b){const bm=await toBitmap(b);if(bm)L.push(bm)}}
+    if(L.length){photos=L;buildPanels();msg(TX.got(L.length))}}catch(e){}
+}
+
+/* ---------- animación ---------- */
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  const t=clock.getElapsedTime(),now=performance.now();
+  if(!renderer.xr.isPresenting){camera.rotation.set(0,0,0);camera.rotateY(-yaw);camera.rotateX(-pitch)}
+  sprites.forEach(s=>{s.o.position.y=s.y+Math.sin(t*1.6+s.ph)*.05;const k=1+Math.sin(t*2.2+s.ph)*.05;s.o.scale.set(s.base.x*k,s.base.y*k,1)});
+  if(now>nextSwap){swapOne();nextSwap=now+2500}
+  for(const p of panels){
+    if(p.flip){const f=(now-p.flip)/650;if(f>=.5&&p.next){p.img=p.next;p.next=null;panelCanvas(p)}
+      if(f>=1){p.flip=0;p.m.scale.x=1}else p.m.scale.x=Math.max(.02,Math.abs(Math.cos(f*Math.PI)))}
+    // acercar / devolver
+    if(p.focus){
+      const goal=new THREE.Object3D();
+      if(p.focus>0){const cam=renderer.xr.isPresenting?renderer.xr.getCamera():camera,cp=new THREE.Vector3(),cd=new THREE.Vector3();cam.getWorldPosition(cp);cam.getWorldDirection(cd);
+        cd.y*=.3;cd.normalize();goal.position.copy(cp).addScaledVector(cd,p.big?1.4:1.05);world.worldToLocal(goal.position);goal.lookAt(world.worldToLocal(cp.clone()));goal.scale.setScalar(p.big?1.25:1.9)}
+      else{goal.position.copy(p.home.position);goal.quaternion.copy(p.home.quaternion)}
+      p.m.position.lerp(goal.position,.12);p.m.quaternion.slerp(goal.quaternion,.12);const sc=THREE.MathUtils.lerp(p.m.scale.y,goal.scale.y,.12);p.m.scale.y=sc;if(!p.flip)p.m.scale.x=sc;
+      if(p.focus<0&&p.m.position.distanceTo(goal.position)<.01){p.focus=0;p.m.scale.set(1,1,1)}
+    }
+  }
+  renderer.render(scene,camera);
+});
+
+/* ---------- arranque ---------- */
+(async()=>{
+  try{await Promise.all([document.fonts.load('100px Bangers'),document.fonts.load('bold 40px "Comic Neue"')])}catch(e){}
+  buildPanels();addDecor();fromApp();
+})();
+</script>
+</body>
+</html>
