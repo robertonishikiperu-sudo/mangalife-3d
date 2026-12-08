@@ -20,6 +20,7 @@ canvas{display:block;touch-action:none}
 .b:disabled{opacity:.45;cursor:default}
 #msg{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#fbfaf7;border:3px solid #111;border-radius:12px;padding:8px 16px;max-width:92vw;text-align:center;box-shadow:4px 4px 0 #111}
 </style>
+<script src="lib/jszip.min.js"></script><script src="lib/qrcode.js"></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
@@ -27,6 +28,7 @@ canvas{display:block;touch-action:none}
 <p id="msg"></p>
 <div id="ui">
   <label class="b"><span id="tPick"></span><input type="file" id="fPick" accept="image/*" multiple hidden></label>
+  <button class="b" id="bPhone"></button>
   <button class="b red" id="bVR" disabled></button>
   <button class="b" id="bMR" hidden></button>
 </div>
@@ -37,14 +39,14 @@ import * as THREE from 'three';
 const LANGS=['es','en','ja','pt'];let lp='auto';try{lp=localStorage.getItem('ml_lang')||'auto'}catch(e){}
 const LANG=LANGS.includes(lp)?lp:(n=>LANGS.includes(n)?n:'en')(String((navigator.languages&&navigator.languages[0])||navigator.language||'es').toLowerCase().slice(0,2));
 const TX={
- es:{pick:'Elegir mis fotos',vr:'Entrar en 3D (VR)',mr:'Ver en mi sala (MR)',hi:'Arrastra para mirar alrededor. Clic: acercar una viñeta. Clic derecho: elegir su foto.',hivr:'En el visor: gatillo = acercar una foto. Botón del dedo medio sobre una viñeta = elegir una foto de tu galería. Fuera de las viñetas = cambiar fotos.',gal:'Elige una foto',galEmpty:'Ejemplos. Agrega tus fotos con «Elegir mis fotos» antes de entrar.',close:'Cerrar',noxr:'Abre esta página en el navegador del Meta Quest para verla en 3D.',got:n=>`${n} fotos listas`,welcome:'¡Bienvenido a MangaLife 3D!',center:'Tus fotos en 3D',sfx:['¡BOOM!','ドン!','¡ZAS!','¡WOW!','ゴゴゴ']},
- en:{pick:'Choose my photos',vr:'Enter 3D (VR)',mr:'See it in my room (MR)',hi:'Drag to look around. Click: bring a panel closer. Right-click: choose its photo.',hivr:'In the headset: trigger = bring a photo closer. Grip button on a panel = choose a photo from your gallery. Grip elsewhere = change photos.',gal:'Choose a photo',galEmpty:'Samples. Add your photos with “Choose my photos” before entering.',close:'Close',noxr:'Open this page in the Meta Quest browser to see it in 3D.',got:n=>`${n} photos ready`,welcome:'Welcome to MangaLife 3D!',center:'Your photos in 3D',sfx:['BOOM!','ドン!','ZAP!','WOW!','ゴゴゴ']},
- ja:{pick:'写真を選ぶ',vr:'3Dで見る(VR)',mr:'部屋で見る(MR)',hi:'ドラッグで見回す。クリックでコマを拡大、右クリックで写真を選択。',hivr:'ヘッドセット: トリガーでコマを拡大。コマを指してグリップボタンでギャラリーから写真を選択。コマ以外でグリップ=写真を切り替え。',gal:'写真を選ぶ',galEmpty:'サンプルです。入る前に「写真を選ぶ」で写真を追加してください。',close:'閉じる',noxr:'Meta Questのブラウザで開くと3Dで見られます。',got:n=>`${n}枚の写真を準備しました`,welcome:'MangaLife 3Dへようこそ!',center:'写真を3Dで',sfx:['ドーン!','ドン!','ズバッ!','ワーッ!','ゴゴゴ']},
- pt:{pick:'Escolher minhas fotos',vr:'Entrar em 3D (VR)',mr:'Ver na minha sala (MR)',hi:'Arraste para olhar ao redor. Clique: aproximar um quadro. Clique direito: escolher a foto.',hivr:'No óculos: gatilho = aproximar uma foto. Botão do dedo médio num quadro = escolher uma foto da sua galeria. Fora dos quadros = trocar fotos.',gal:'Escolha uma foto',galEmpty:'Exemplos. Adicione suas fotos com “Escolher minhas fotos” antes de entrar.',close:'Fechar',noxr:'Abra esta página no navegador do Meta Quest para ver em 3D.',got:n=>`${n} fotos prontas`,welcome:'Bem-vindo ao MangaLife 3D!',center:'Suas fotos em 3D',sfx:['BUM!','ドン!','ZÁS!','UAU!','ゴゴゴ']}
+ es:{phone:'Del celular',pairT:'Recibir del celular',pair1:'En tu celular abre MangaLife → «Pasar a la tele», escribe este código y toca «Enviar».',pair2:'O escanea el QR con la cámara del celular.',wake:'Conectando con el servidor… (puede tardar 1 minuto)',wait:'Esperando tu celular… (el código dura 30 min)',arrived:'¡Llegó! Cargando…',expired:'El código caducó. Cierra y vuelve a intentarlo.',noconn:'No hay conexión con el servidor de MangaLife.',recv:n=>`¡Listo! Llegaron ${n} fotos`,vid:' y un video',pick:'Elegir mis fotos',vr:'Entrar en 3D (VR)',mr:'Ver en mi sala (MR)',hi:'Arrastra para mirar alrededor. Clic: acercar una viñeta. Clic derecho: elegir su foto. Arrastra las onomatopeyas; rueda = tamaño, Shift+rueda = girar.',hivr:'En el visor: gatillo = acercar una foto. Botón del dedo medio sobre una viñeta = elegir una foto de tu galería. Fuera de las viñetas = cambiar fotos.',gal:'Elige una foto',galEmpty:'Ejemplos. Agrega tus fotos con «Elegir mis fotos» antes de entrar.',close:'Cerrar',add:'+ Mis fotos',again:'Toca «Entrar en 3D» para volver.',grab:'Mantén el gatillo sobre una onomatopeya para moverla. Palanca: ↑↓ tamaño, ←→ girar.',noxr:'Abre esta página en el navegador del Meta Quest para verla en 3D.',got:n=>`${n} fotos listas`,welcome:'¡Bienvenido a MangaLife 3D!',center:'Tus fotos en 3D',sfx:['¡BOOM!','ドン!','¡ZAS!','¡WOW!','ゴゴゴ']},
+ en:{phone:'From phone',pairT:'Receive from your phone',pair1:'On your phone open MangaLife → “Send to TV”, type this code and tap “Send”.',pair2:'Or scan the QR with your phone camera.',wake:'Connecting to the server… (may take 1 minute)',wait:'Waiting for your phone… (code lasts 30 min)',arrived:'It arrived! Loading…',expired:'The code expired. Close and try again.',noconn:'No connection to the MangaLife server.',recv:n=>`Done! ${n} photos arrived`,vid:' and a video',pick:'Choose my photos',vr:'Enter 3D (VR)',mr:'See it in my room (MR)',hi:'Drag to look around. Click: bring a panel closer. Right-click: choose its photo. Drag the sound effects; wheel = size, Shift+wheel = rotate.',hivr:'In the headset: trigger = bring a photo closer. Grip button on a panel = choose a photo from your gallery. Grip elsewhere = change photos.',gal:'Choose a photo',galEmpty:'Samples. Add your photos with “Choose my photos” before entering.',close:'Close',add:'+ My photos',again:'Tap “Enter 3D” to go back in.',grab:'Hold the trigger on a sound effect to move it. Stick: ↑↓ size, ←→ rotate.',noxr:'Open this page in the Meta Quest browser to see it in 3D.',got:n=>`${n} photos ready`,welcome:'Welcome to MangaLife 3D!',center:'Your photos in 3D',sfx:['BOOM!','ドン!','ZAP!','WOW!','ゴゴゴ']},
+ ja:{phone:'スマホから',pairT:'スマホから受け取る',pair1:'スマホでMangaLifeを開き「テレビに送る」にこのコードを入力して「送信」。',pair2:'またはスマホのカメラでQRを読み取ってください。',wake:'サーバーに接続中…(1分ほどかかることがあります)',wait:'スマホを待っています…(コードは30分有効)',arrived:'届きました!読み込み中…',expired:'コードの期限が切れました。閉じてもう一度。',noconn:'MangaLifeサーバーに接続できません。',recv:n=>`完了!写真${n}枚が届きました`,vid:'と動画',pick:'写真を選ぶ',vr:'3Dで見る(VR)',mr:'部屋で見る(MR)',hi:'ドラッグで見回す。クリックでコマを拡大、右クリックで写真を選択。擬音語はドラッグで移動、ホイールでサイズ、Shift+ホイールで回転。',hivr:'ヘッドセット: トリガーでコマを拡大。コマを指してグリップボタンでギャラリーから写真を選択。コマ以外でグリップ=写真を切り替え。',gal:'写真を選ぶ',galEmpty:'サンプルです。入る前に「写真を選ぶ」で写真を追加してください。',close:'閉じる',add:'+ 写真',again:'「3Dで見る」をタップして戻ってください。',grab:'擬音語にトリガーを押し続けると移動できます。スティック: ↑↓サイズ、←→回転。',noxr:'Meta Questのブラウザで開くと3Dで見られます。',got:n=>`${n}枚の写真を準備しました`,welcome:'MangaLife 3Dへようこそ!',center:'写真を3Dで',sfx:['ドーン!','ドン!','ズバッ!','ワーッ!','ゴゴゴ']},
+ pt:{phone:'Do celular',pairT:'Receber do celular',pair1:'No celular abra o MangaLife → “Enviar para a TV”, digite este código e toque em “Enviar”.',pair2:'Ou escaneie o QR com a câmera do celular.',wake:'Conectando ao servidor… (pode levar 1 minuto)',wait:'Esperando seu celular… (o código dura 30 min)',arrived:'Chegou! Carregando…',expired:'O código expirou. Feche e tente de novo.',noconn:'Sem conexão com o servidor do MangaLife.',recv:n=>`Pronto! Chegaram ${n} fotos`,vid:' e um vídeo',pick:'Escolher minhas fotos',vr:'Entrar em 3D (VR)',mr:'Ver na minha sala (MR)',hi:'Arraste para olhar ao redor. Clique: aproximar um quadro. Clique direito: escolher a foto. Arraste as onomatopeias; roda = tamanho, Shift+roda = girar.',hivr:'No óculos: gatilho = aproximar uma foto. Botão do dedo médio num quadro = escolher uma foto da sua galeria. Fora dos quadros = trocar fotos.',gal:'Escolha uma foto',galEmpty:'Exemplos. Adicione suas fotos com “Escolher minhas fotos” antes de entrar.',close:'Fechar',add:'+ Minhas fotos',again:'Toque em “Entrar em 3D” para voltar.',grab:'Segure o gatilho numa onomatopeia para movê-la. Alavanca: ↑↓ tamanho, ←→ girar.',noxr:'Abra esta página no navegador do Meta Quest para ver em 3D.',got:n=>`${n} fotos prontas`,welcome:'Bem-vindo ao MangaLife 3D!',center:'Suas fotos em 3D',sfx:['BUM!','ドン!','ZÁS!','UAU!','ゴゴゴ']}
 }[LANG];
 document.documentElement.lang=LANG;
 const $=s=>document.querySelector(s);
-$('#tPick').textContent=TX.pick;$('#bVR').textContent=TX.vr;$('#bMR').textContent=TX.mr;
+$('#tPick').textContent=TX.pick;$('#bPhone').textContent=TX.phone;$('#bVR').textContent=TX.vr;$('#bMR').textContent=TX.mr;
 const msg=t=>{$('#msg').textContent=t};msg(TX.hi);
 
 /* ---------- escena ---------- */
@@ -98,7 +100,7 @@ const savePins=()=>DB.put('pins',pins).catch(()=>{});
 async function loadSaved(){
   try{const ids=await DB.get('photos')||[];const L=[];
     for(const id of ids){const b=await DB.get('ph:'+id);if(b){const c=await toCanvas(b);if(c)L.push({id,img:c})}}
-    pins=await DB.get('pins')||{};
+    pins=await DB.get('pins')||{};decorSaved=await DB.get('decor')||{};videoBlob=await DB.get('video')||null;
     if(L.length){photos=L;msg(TX.got(L.length))}}catch(e){}
 }
 async function addFiles(files){const before=photos.length;
@@ -127,7 +129,7 @@ function makePanel(ang,y,w,h,ph,big){
   m.position.copy(home.position);m.quaternion.copy(home.quaternion);world.add(m);
   const shadow=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:0x111111,transparent:true,opacity:.35}));
   shadow.position.set(.025,-.025,-.01);m.add(shadow);
-  const p={i:panels.length,m,w,h,c,ctx:c.getContext('2d'),mat,img:ph.img,pid:ph.id,home,big,flip:0,next:null,focus:0};panelCanvas(p);panels.push(p);return p;
+  const p={i:panels.length,m,w,h,c,ctx:c.getContext('2d'),mat,ctex:mat.map,vid:false,img:ph.img,pid:ph.id,home,big,flip:0,next:null,focus:0};panelCanvas(p);panels.push(p);return p;
 }
 const deg=Math.PI/180;
 const layout=[];
@@ -145,6 +147,7 @@ function buildPanels(){
   if(!centerPh.img)centerPh.img=centerArt();
   layout.forEach(([a,y,w,h],i)=>makePanel(a,y,w,h,forPanel(i)));
   makePanel(0,1.6,1.42,.86,forPanel(layout.length,true),true);
+  if(videoBlob)startVideo();
 }
 function centerArt(){
   const c=document.createElement('canvas');c.width=1280;c.height=780;const g=c.getContext('2d');
@@ -178,11 +181,17 @@ function addDecor(){
   const spots=[[-30,2.0,'#ffd400'],[31,2.05,'#fff'],[-51,1.2,'#fff'],[52,1.15,'#ffd400'],[10,.42,'#ffd400']];
   TX.sfx.forEach((t,i)=>{const [a,y,col]=spots[i],o=sfxSprite(t,col),r=2.15;o.position.set(Math.sin(a*deg)*r,y,-Math.cos(a*deg)*r);world.add(o);sprites.push({o,y,ph:i*1.3,base:o.scale.clone()})});
   const b=bubble(TX.welcome);b.position.set(-.55,2.12,-2.2);world.add(b);sprites.push({o:b,y:2.12,ph:.5,base:b.scale.clone()});
+  sprites.forEach((s,i)=>{const d=decorSaved[i];if(!d)return;s.o.position.set(d.x,d.y,d.z);s.y=d.y;s.base.set(d.sx,d.sy,1);s.o.material.rotation=d.r||0});
 }
+let decorSaved={};
+const saveDecor=()=>{const d={};sprites.forEach((s,i)=>d[i]={x:s.o.position.x,y:s.y,z:s.o.position.z,sx:s.base.x,sy:s.base.y,r:s.o.material.rotation});decorSaved=d;DB.put('decor',d).catch(()=>{})};
+function hitSprite(o,d){ray.set(o,d);ray.camera=renderer.xr.isPresenting?renderer.xr.getCamera():camera;const h=ray.intersectObjects(sprites.map(s=>s.o),false)[0];return h&&{s:sprites.find(s=>s.o===h.object),dist:h.distance}}
+function moveGrab(s,o,d,dist){const p=o.clone().addScaledVector(d,dist);world.worldToLocal(p);s.o.position.x=p.x;s.o.position.z=p.z;s.y=p.y}
+function resizeS(s,k){const n=Math.min(3,Math.max(.4,s.base.x*k/.9));s.base.multiplyScalar(n*.9/s.base.x)}
 
 /* ---------- cambio de fotos con giro (las elegidas a mano se quedan fijas) ---------- */
 let nextSwap=performance.now()+5000;
-const free=p=>!p.flip&&!p.focus&&!pins[p.i];
+const free=p=>!p.flip&&!p.focus&&!pins[p.i]&&!p.vid;
 function setPhoto(p,ph,delay=0){setTimeout(()=>{p.next=ph;p.flip=performance.now()},delay)}
 function swapOne(){
   const L=panels.filter(free);if(!L.length)return;const p=L[Math.floor(rnd()*L.length)];
@@ -216,7 +225,7 @@ function buildGallery(){
   const bg=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.12),new THREE.MeshBasicMaterial({map:tex(txtCanvas(1500,1120,(g,W,H)=>{
     g.fillStyle='#111';g.fillRect(0,0,W,H);g.fillStyle='#fbfaf7';g.fillRect(14,14,W-28,H-28);
     g.fillStyle='#111';g.font='92px Bangers, Impact, sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText(TX.gal,48,82);
-    if(!photos.length){g.font='bold 30px "Comic Neue", sans-serif';g.fillStyle='#555';g.fillText(TX.galEmpty,48,1070)}}))}));
+    if(!photos.length){g.font='bold 30px "Comic Neue", sans-serif';g.fillStyle='#555';g.font='bold 24px "Comic Neue", sans-serif';g.fillText(TX.galEmpty,40,1000)}}))}));
   bg.userData.act='bg';gal.g.add(bg);gal.hits.push(bg);
   const tw=.32,th=.235,gx=.355,gy=.27;
   L.slice(gal.page*PER,gal.page*PER+PER).forEach((ph,k)=>{
@@ -224,11 +233,13 @@ function buildGallery(){
     const m=new THREE.Mesh(new THREE.PlaneGeometry(tw,th),new THREE.MeshBasicMaterial({map:tex(c)}));
     m.position.set(-.535+(k%4)*gx,.21-Math.floor(k/4)*gy,.01);m.userData.act={photo:ph};gal.g.add(m);gal.hits.push(m);
   });
-  const close=galButton('✕',.12,.1,'close',true);close.position.set(.64,.47,.01);gal.g.add(close);gal.hits.push(close);
+  const close=galButton('✕',.1,.1,'close',true);close.position.set(.66,.47,.01);gal.g.add(close);gal.hits.push(close);
+  const add=galButton(TX.add,.27,.1,'add');add.position.set(0,.47,.01);gal.g.add(add);gal.hits.push(add);
+  const ph=galButton(TX.phone,.27,.1,'phone');ph.position.set(.3,.47,.01);gal.g.add(ph);gal.hits.push(ph);
   if(pages>1){
-    const pv=galButton('◀',.14,.1,'prev');pv.position.set(.42,.47,.01);const nx=galButton('▶',.14,.1,'next');nx.position.set(.53,.47,.01);
-    const pg=new THREE.Mesh(new THREE.PlaneGeometry(.2,.08),new THREE.MeshBasicMaterial({transparent:true,map:tex(txtCanvas(200,80,(g,W,H)=>{g.fillStyle='#111';g.font='52px Bangers, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(`${gal.page+1}/${pages}`,W/2,H/2)}))}));
-    pg.position.set(.24,.47,.01);[pv,nx,pg].forEach(o=>gal.g.add(o));gal.hits.push(pv,nx);
+    const pv=galButton('◀',.1,.1,'prev');pv.position.set(.06,-.47,.01);const nx=galButton('▶',.1,.1,'next');nx.position.set(.56,-.47,.01);
+    const pg=new THREE.Mesh(new THREE.PlaneGeometry(.18,.08),new THREE.MeshBasicMaterial({transparent:true,map:tex(txtCanvas(180,80,(g,W,H)=>{g.fillStyle='#111';g.font='52px Bangers, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(`${gal.page+1}/${pages}`,W/2,H/2)}))}));
+    pg.position.set(.31,-.47,.012);[pv,nx,pg].forEach(o=>gal.g.add(o));gal.hits.push(pv,nx);
   }
 }
 function openGallery(p){
@@ -240,9 +251,81 @@ function openGallery(p){
 function closeGallery(){gal.open=false;gal.g.visible=false;gal.target=null}
 function galAction(a){
   if(a==='close')return closeGallery();
+  if(a==='phone'){closeGallery();return openPair()}
+  if(a==='add'){closeGallery();$('#fPick').click();const s=renderer.xr.getSession();if(s)s.end();return}
   if(a==='prev'||a==='next'){const pages=Math.ceil(pool().length/PER);gal.page=(gal.page+(a==='next'?1:pages-1))%pages;buildGallery();return}
-  if(a&&a.photo){const p=gal.target;pins[p.i]=a.photo.id;if(!photos.length)delete pins[p.i];else savePins();setPhoto(p,a.photo);closeGallery()}
+  if(a&&a.photo){const p=gal.target;if(p.vid)stopVideo(p,true);pins[p.i]=a.photo.id;if(!photos.length)delete pins[p.i];else savePins();setPhoto(p,a.photo);closeGallery()}
 }
+
+/* ---------- recibir fotos y video desde el celular (mismo servidor y códigos que MangaLife) ---------- */
+const SERVER='https://mangalife.onrender.com';
+const pair={g:new THREE.Group(),hits:[],open:false,code:null,poll:null,state:'wake',canvas:null};scene.add(pair.g);pair.g.visible=false;
+function drawPair(){
+  const c=pair.canvas,g=c.getContext('2d'),W=c.width,H=c.height;
+  g.fillStyle='#111';g.fillRect(0,0,W,H);g.fillStyle='#fbfaf7';g.fillRect(14,14,W-28,H-28);
+  g.fillStyle='#111';g.textBaseline='middle';g.textAlign='left';g.font='92px Bangers, Impact, sans-serif';g.fillText(TX.pairT,48,82);
+  const wrap=(t,x,y,mw,lh)=>{const w=t.split(' ');let L='';for(const s of w){if(g.measureText(L+s).width>mw&&L){g.fillText(L,x,y);y+=lh;L=''}L+=s+' '}g.fillText(L,x,y);return y+lh};
+  if(pair.code){
+    g.textAlign='center';g.font='230px Bangers, Impact, sans-serif';g.fillStyle='#e8202a';g.fillText(pair.code.split('').join(' '),470,330);
+    g.textAlign='left';g.fillStyle='#111';g.font='bold 44px "Comic Neue", sans-serif';let y=wrap(TX.pair1,60,520,800,58);
+    g.font='bold 36px "Comic Neue", sans-serif';g.fillStyle='#555';wrap(TX.pair2,60,y+10,800,48);
+    if(window.qrcode){const q=qrcode(0,'M');q.addData(SERVER+'/?enviar='+pair.code);q.make();const n=q.getModuleCount(),s=Math.floor(520/(n+4)),x0=930,y0=200;
+      g.fillStyle='#fff';g.fillRect(x0,y0,s*(n+4),s*(n+4));g.fillStyle='#111';
+      for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))g.fillRect(x0+(k+2)*s,y0+(r+2)*s,s,s)}
+  }
+  const st={wake:TX.wake,wait:TX.wait,arrived:TX.arrived,expired:TX.expired,noconn:TX.noconn}[pair.state]||pair.state;
+  g.textAlign='center';g.font='bold 46px "Comic Neue", sans-serif';g.fillStyle=pair.state==='wait'?'#1a7f37':pair.state==='expired'||pair.state==='noconn'?'#e8202a':'#111';
+  g.fillText(st,W/2,1020);pair.tex.needsUpdate=true;
+}
+function setPair(s){pair.state=s;if(pair.open)drawPair()}
+async function openPair(){
+  if(gal.open)closeGallery();
+  pair.g.clear();pair.hits=[];pair.canvas=txtCanvas(1500,1120,()=>{});pair.tex=tex(pair.canvas);
+  const bg=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.12),new THREE.MeshBasicMaterial({map:pair.tex}));bg.userData.act='bg';pair.g.add(bg);pair.hits.push(bg);
+  const close=galButton('✕',.1,.1,'close',true);close.position.set(.66,.47,.01);pair.g.add(close);pair.hits.push(close);
+  const {p:cp,d}=viewer();d.y=0;d.normalize();pair.g.position.copy(cp).addScaledVector(d,1.2);pair.g.position.y=cp.y-.05;pair.g.lookAt(cp.x,pair.g.position.y,cp.z);
+  pair.open=true;pair.g.visible=true;pair.code=null;setPair('wake');hl.visible=false;
+  try{const r=await fetch(SERVER+'/api/slot',{method:'POST'});if(!r.ok)throw 0;const j=await r.json();if(!pair.open)return;pair.code=j.code;setPair('wait');
+    clearInterval(pair.poll);pair.poll=setInterval(()=>pollPair(j.code),3000);
+  }catch(e){if(pair.open)setPair('noconn')}
+}
+function closePair(){pair.open=false;pair.g.visible=false;clearInterval(pair.poll);pair.code=null}
+let polling=false;
+async function pollPair(code){
+  if(polling)return;polling=true;
+  try{const g=await fetch(SERVER+'/api/slot/'+code,{cache:'no-store'});
+    if(g.status===204)return;clearInterval(pair.poll);
+    if(g.status===404)return setPair('expired');
+    setPair('arrived');const n=await receiveZip(await g.blob());
+    closePair();buildPanels();msg(TX.recv(n.photos)+(n.video?TX.vid:''));
+    openGalleryOn(panels[panels.length-1]);
+  }catch(e){setPair('noconn');clearInterval(pair.poll)}finally{polling=false}
+}
+async function receiveZip(blob){
+  const z=await JSZip.loadAsync(blob),out={photos:0,video:false};
+  const files=[];z.folder('fotos').forEach((path,f)=>{if(!f.dir)files.push(f)});
+  const blobs=[];for(const f of files)blobs.push(new Blob([await f.async('arraybuffer')],{type:'image/jpeg'}));
+  if(blobs.length){await addFiles(blobs);out.photos=blobs.length}
+  const vf=z.file('video');
+  if(vf){let vt='video/mp4';try{const j=JSON.parse(await z.file('cuadro.json').async('string'));vt=j.vtype||vt}catch(e){}
+    const vb=new Blob([await vf.async('arraybuffer')],{type:vt});await DB.put('video',vb).catch(()=>{});videoBlob=vb;out.video=true}
+  return out;
+}
+function openGalleryOn(p){if(p)openGallery(p)}
+
+/* ---------- video en la viñeta grande del centro ---------- */
+let videoBlob=null,videoEl=null;
+function startVideo(){
+  const p=panels.find(q=>q.big);if(!p||!videoBlob)return;
+  if(videoEl){URL.revokeObjectURL(videoEl.src);videoEl.pause()}
+  videoEl=Object.assign(document.createElement('video'),{muted:true,loop:true,playsInline:true,crossOrigin:'anonymous'});videoEl.src=URL.createObjectURL(videoBlob);
+  const vt=new THREE.VideoTexture(videoEl);vt.colorSpace=THREE.SRGBColorSpace;
+  p.vid=true;p.mat.map=vt;p.mat.needsUpdate=true;videoEl.play().catch(()=>{});
+}
+function stopVideo(p,forget){p.vid=false;p.mat.map=p.ctex;p.mat.needsUpdate=true;if(videoEl){videoEl.pause();URL.revokeObjectURL(videoEl.src);videoEl=null}
+  if(forget){videoBlob=null;DB.del('video').catch(()=>{})}}
+const kickVideo=()=>{if(videoEl&&videoEl.paused)videoEl.play().catch(()=>{})};
+addEventListener('pointerdown',kickVideo);
 
 /* ---------- resaltado de la viñeta a la que apuntas ---------- */
 const hl=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xffd400}));hl.visible=false;scene.add(hl);
@@ -251,21 +334,29 @@ function placeHL(p){if(!p){hl.visible=false;return}p.m.updateMatrixWorld();p.m.g
 
 /* ---------- acciones comunes (visor y ratón) ---------- */
 function actSelect(o,d){
+  if(pair.open){ray.set(o,d);const h=ray.intersectObjects(pair.hits,false)[0];if(!h||h.object.userData.act==='close')closePair();return}
   if(gal.open){ray.set(o,d);const h=ray.intersectObjects(gal.hits,false)[0];if(h){if(h.object.userData.act!=='bg')galAction(h.object.userData.act)}else closeGallery();return}
   const p=hitPanel(o,d);if(p)toggleFocus(p);else if(focused)toggleFocus(focused);
 }
 function actSqueeze(o,d){
   if(gal.open)return closeGallery();
+  if(pair.open)return closePair();
   const p=hitPanel(o,d);if(p){if(p.focus>0)toggleFocus(p);openGallery(p)}else swapAll();
 }
 
 /* ---------- controles: ratón / dedo (pantalla) ---------- */
 let yaw=0,pitch=0,drag=null;
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
-renderer.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false,btn:e.button}});
+const mouseRay=e=>{ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),camera);return[ray.ray.origin.clone(),ray.ray.direction.clone()]};
+let hoverS=null;
+renderer.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false,btn:e.button};
+  if(e.button===0&&!gal.open){const h=hitSprite(...mouseRay(e));if(h)drag.sprite=h}});
+renderer.domElement.addEventListener('wheel',e=>{const h=hitSprite(...mouseRay(e));if(!h)return;e.preventDefault();
+  if(e.shiftKey)h.s.o.material.rotation-=Math.sign(e.deltaY)*.08;else resizeS(h.s,e.deltaY<0?1.08:1/1.08);clearTimeout(hoverS);hoverS=setTimeout(saveDecor,400)},{passive:false});
 addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;
+  if(drag.sprite){if(drag.moved)moveGrab(drag.sprite.s,...mouseRay(e),drag.sprite.dist);return}
   if(!gal.open){yaw=drag.yaw+dx*.004;pitch=Math.max(-1.1,Math.min(1.1,drag.pitch+dy*.004))}});
-addEventListener('pointerup',e=>{if(drag&&!drag.moved){ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),camera);
+addEventListener('pointerup',e=>{if(drag&&drag.sprite&&drag.moved){saveDecor();drag=null;return}if(drag&&!drag.moved){ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),camera);
   const o=ray.ray.origin.clone(),d=ray.ray.direction.clone();(drag.btn===2?actSqueeze:actSelect)(o,d)}drag=null});
 
 /* ---------- controles del visor (Quest) ---------- */
@@ -275,7 +366,10 @@ for(let i=0;i<2;i++){
   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-1)]),new THREE.LineBasicMaterial({color:0xe8202a}));
   line.scale.z=4;ctl.add(line);ctls.push({ctl,line});
   const od=()=>{const o=ctl.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3(0,0,-1).applyQuaternion(ctl.getWorldQuaternion(tmpQ));return[o,d]};
-  ctl.addEventListener('select',()=>actSelect(...od()));
+  ctl.addEventListener('connected',e=>{ctl.userData.src=e.data});ctl.addEventListener('disconnected',()=>{ctl.userData.src=null});
+  ctl.addEventListener('selectstart',()=>{if(gal.open)return;const [o,d]=od(),h=hitSprite(o,d);if(h){ctl.userData.grab=h;ctl.userData.grabbed=true}});
+  ctl.addEventListener('selectend',()=>{if(ctl.userData.grab){ctl.userData.grab=null;saveDecor()}});
+  ctl.addEventListener('select',()=>{if(ctl.userData.grabbed){ctl.userData.grabbed=false;return}actSelect(...od())});
   ctl.addEventListener('squeeze',()=>actSqueeze(...od()));
 }
 
@@ -284,22 +378,23 @@ async function start(m){
   try{const s=await navigator.xr.requestSession(m,{optionalFeatures:['local-floor','hand-tracking']});
     renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);
     sky.visible=floor.visible=m!=='immersive-ar';
-    s.addEventListener('end',()=>{sky.visible=floor.visible=true;world.position.set(0,0,0);world.rotation.set(0,0,0);closeGallery();msg(TX.hi)});
-    setTimeout(recenter,600);
+    s.addEventListener('end',()=>{sky.visible=floor.visible=true;world.position.set(0,0,0);world.rotation.set(0,0,0);closeGallery();closePair();msg(TX.hi)});
+    setTimeout(recenter,600);kickVideo();
   }catch(e){msg(TX.noxr)}
 }
 function recenter(){ // pone el cuadro a la altura de tus ojos y frente a ti
   const xc=renderer.xr.getCamera();const p=new THREE.Vector3(),d=new THREE.Vector3();xc.getWorldPosition(p);xc.getWorldDirection(d);
   world.position.set(p.x,p.y-1.6,p.z);world.rotation.y=Math.atan2(-d.x,-d.z);
 }
+$('#bPhone').onclick=()=>openPair();
 $('#bVR').onclick=()=>start('immersive-vr');$('#bMR').onclick=()=>start('immersive-ar');
 if(navigator.xr){
-  navigator.xr.isSessionSupported('immersive-vr').then(ok=>{$('#bVR').disabled=!ok;if(!ok)msg(TX.hi+' '+TX.noxr);else msg(TX.hivr)}).catch(()=>{});
+  navigator.xr.isSessionSupported('immersive-vr').then(ok=>{$('#bVR').disabled=!ok;if(!ok)msg(TX.hi+' '+TX.noxr);else msg(TX.hivr+' '+TX.grab)}).catch(()=>{});
   navigator.xr.isSessionSupported('immersive-ar').then(ok=>{$('#bMR').hidden=!ok}).catch(()=>{});
 }else msg(TX.hi+' '+TX.noxr);
 
 /* ---------- elegir fotos (se guardan en el visor) ---------- */
-$('#fPick').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;await addFiles(files);buildPanels();msg(TX.got(photos.length))};
+$('#fPick').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;await addFiles(files);buildPanels();msg(TX.got(photos.length)+(navigator.xr?' '+TX.again:''))};
 
 /* ---------- animación ---------- */
 const clock=new THREE.Clock();
@@ -319,8 +414,14 @@ renderer.setAnimationLoop(()=>{
       if(p.focus<0&&p.m.position.distanceTo(goal.position)<.01){p.focus=0;p.m.scale.set(1,1,1)}
     }
   }
+  // onomatopeya agarrada con el gatillo: sigue al control; palanca = tamaño y giro
+  for(const {ctl} of ctls){const G=ctl.userData.grab;if(!G)continue;
+    const o=ctl.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3(0,0,-1).applyQuaternion(ctl.getWorldQuaternion(tmpQ));moveGrab(G.s,o,d,G.dist);
+    const ax=ctl.userData.src&&ctl.userData.src.gamepad&&ctl.userData.src.gamepad.axes;
+    if(ax&&ax.length>=4){if(Math.abs(ax[3])>.25)resizeS(G.s,1-ax[3]*.025);if(Math.abs(ax[2])>.25)G.s.o.material.rotation-=ax[2]*.04}}
   // resaltar la viñeta a la que apunta el control
   if(gal.open)placeHL(gal.target);
+  else if(pair.open)hl.visible=false;
   else if(renderer.xr.isPresenting){let hp=null;
     for(const {ctl,line} of ctls){const o=ctl.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3(0,0,-1).applyQuaternion(ctl.getWorldQuaternion(tmpQ));
       ray.set(o,d);const h=ray.intersectObjects(panels.map(p=>p.m),false)[0];line.scale.z=h?h.distance:4;if(h&&!hp)hp=panels.find(p=>p.m===h.object)}
