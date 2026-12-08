@@ -25,7 +25,7 @@ input[type=text]{width:100%;font:400 44px Bangers,Impact,sans-serif;letter-spaci
 .n{color:#444;font-size:15px;margin:6px 0 0}
 #thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
 #thumbs img{width:100%;aspect-ratio:4/3;object-fit:cover;border:3px solid #111;border-radius:6px}
-#songs{margin:10px 0 0;padding-left:22px}
+#songs,#vids{margin:10px 0 0;padding-left:22px;word-break:break-all}
 #st{text-align:center;min-height:1.4em;margin-top:12px}
 .ok{color:#1a7f37}.err{color:#e8202a}
 </style>
@@ -43,8 +43,14 @@ input[type=text]{width:100%;font:400 44px Bangers,Impact,sans-serif;letter-spaci
   <div id="thumbs"></div>
 </div>
 <div class="card">
+  <h2 id="tVi"></h2>
+  <label class="b"><span id="tViB"></span><input type="file" id="fVi" accept="video/*" multiple hidden></label>
+  <ol id="vids"></ol>
+  <p class="n" id="tViN"></p>
+</div>
+<div class="card">
   <h2 id="tMu"></h2>
-  <label class="b"><span id="tMuB"></span><input type="file" id="fMu" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" multiple hidden></label>
+  <label class="b"><span id="tMuB"></span><input type="file" id="fMu" accept=".mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,audio/mpeg,audio/mp4" multiple hidden></label>
   <ol id="songs"></ol>
   <p class="n" id="tMuN"></p>
 </div>
@@ -58,32 +64,34 @@ const SERVER='https://mangalife.onrender.com';
 const $=s=>document.querySelector(s);
 const LANGS=['es','en','ja','pt'];let n=(navigator.language||'es').slice(0,2).toLowerCase();const L=LANGS.includes(n)?n:'en';document.documentElement.lang=L;
 const TX={
- es:{code:'Código del visor',codeN:'Es el código que ves en el visor, en «Del celular».',ph:'Fotos',phB:'Elegir fotos',mu:'Música',muB:'Elegir canciones',muN:'Solo canciones guardadas en tu celular (MP3, M4A…). Las de Spotify o YouTube Music no se pueden enviar.',send:'Enviar al visor',inst:'📲 Instalar en mi celular',noCode:'Escribe el código del visor.',nothing:'Elige fotos o canciones.',prep:'Preparando…',sending:p=>`Enviando… ${p}%`,done:'¡Enviado! Mira el visor 🎉',big:'Es demasiado grande. Envía menos canciones o fotos.',exp:'El código caducó. Pide uno nuevo en el visor.',net:'No hay conexión con el servidor. Inténtalo otra vez.',n:(a,b)=>`${a} fotos · ${b} canciones`},
- en:{code:'Headset code',codeN:'It is the code shown in the headset under “From phone”.',ph:'Photos',phB:'Choose photos',mu:'Music',muB:'Choose songs',muN:'Only songs saved on your phone (MP3, M4A…). Spotify or YouTube Music songs cannot be sent.',send:'Send to headset',inst:'📲 Install on my phone',noCode:'Type the headset code.',nothing:'Choose photos or songs.',prep:'Preparing…',sending:p=>`Sending… ${p}%`,done:'Sent! Look at the headset 🎉',big:'It is too big. Send fewer songs or photos.',exp:'The code expired. Get a new one in the headset.',net:'No connection to the server. Try again.',n:(a,b)=>`${a} photos · ${b} songs`},
- ja:{code:'ヘッドセットのコード',codeN:'ヘッドセットの「スマホから」に表示されるコードです。',ph:'写真',phB:'写真を選ぶ',mu:'音楽',muB:'曲を選ぶ',muN:'スマホに保存された曲(MP3、M4Aなど)のみ。SpotifyやYouTube Musicの曲は送れません。',send:'ヘッドセットに送る',inst:'📲 スマホにインストール',noCode:'コードを入力してください。',nothing:'写真か曲を選んでください。',prep:'準備中…',sending:p=>`送信中… ${p}%`,done:'送信しました!ヘッドセットを見てください 🎉',big:'大きすぎます。曲や写真を減らしてください。',exp:'コードの期限切れです。ヘッドセットで新しいコードを。',net:'サーバーに接続できません。もう一度お試しください。',n:(a,b)=>`写真${a}枚・曲${b}曲`},
- pt:{code:'Código dos óculos',codeN:'É o código que aparece nos óculos em “Do celular”.',ph:'Fotos',phB:'Escolher fotos',mu:'Música',muB:'Escolher músicas',muN:'Só músicas salvas no celular (MP3, M4A…). Músicas do Spotify ou YouTube Music não podem ser enviadas.',send:'Enviar para os óculos',inst:'📲 Instalar no meu celular',noCode:'Digite o código dos óculos.',nothing:'Escolha fotos ou músicas.',prep:'Preparando…',sending:p=>`Enviando… ${p}%`,done:'Enviado! Olhe os óculos 🎉',big:'É grande demais. Envie menos músicas ou fotos.',exp:'O código expirou. Peça um novo nos óculos.',net:'Sem conexão com o servidor. Tente de novo.',n:(a,b)=>`${a} fotos · ${b} músicas`}
+ es:{code:'Código del visor',codeN:'Es el código que ves en el visor, en «Del celular».',ph:'Fotos',phB:'Elegir fotos',vi:'Videos',viB:'Elegir videos',viN:'Hasta 3 videos cortos. En el visor los pones en la viñeta que quieras.',mu:'Música',muB:'Elegir canciones',muN:'Hasta 10 canciones. Puedes tocar «Elegir canciones» varias veces. Solo canciones guardadas en tu celular (MP3, M4A…). Las de Spotify o YouTube Music no se pueden enviar.',send:'Enviar al visor',inst:'📲 Instalar en mi celular',noCode:'Escribe el código del visor.',nothing:'Elige fotos, videos o canciones.',prep:'Preparando…',sending:p=>`Enviando… ${p}%`,done:'¡Enviado! Mira el visor 🎉',big:'Es demasiado grande. Envía menos canciones o fotos.',exp:'El código caducó. Pide uno nuevo en el visor.',net:'No hay conexión con el servidor. Inténtalo otra vez.',n:(a,b)=>`${a} fotos · ${b} canciones`},
+ en:{code:'Headset code',codeN:'It is the code shown in the headset under “From phone”.',ph:'Photos',phB:'Choose photos',vi:'Videos',viB:'Choose videos',viN:'Up to 3 short videos. In the headset you place them in any panel.',mu:'Music',muB:'Choose songs',muN:'Up to 10 songs. You can tap “Choose songs” several times. Only songs saved on your phone (MP3, M4A…). Spotify or YouTube Music songs cannot be sent.',send:'Send to headset',inst:'📲 Install on my phone',noCode:'Type the headset code.',nothing:'Choose photos or songs.',prep:'Preparing…',sending:p=>`Sending… ${p}%`,done:'Sent! Look at the headset 🎉',big:'It is too big. Send fewer songs or photos.',exp:'The code expired. Get a new one in the headset.',net:'No connection to the server. Try again.',n:(a,b)=>`${a} photos · ${b} songs`},
+ ja:{code:'ヘッドセットのコード',codeN:'ヘッドセットの「スマホから」に表示されるコードです。',ph:'写真',phB:'写真を選ぶ',vi:'動画',viB:'動画を選ぶ',viN:'短い動画を3本まで。ヘッドセットで好きなコマに置けます。',mu:'音楽',muB:'曲を選ぶ',muN:'最大10曲。「曲を選ぶ」を何度でも押せます。スマホに保存された曲(MP3、M4Aなど)のみ。SpotifyやYouTube Musicの曲は送れません。',send:'ヘッドセットに送る',inst:'📲 スマホにインストール',noCode:'コードを入力してください。',nothing:'写真か曲を選んでください。',prep:'準備中…',sending:p=>`送信中… ${p}%`,done:'送信しました!ヘッドセットを見てください 🎉',big:'大きすぎます。曲や写真を減らしてください。',exp:'コードの期限切れです。ヘッドセットで新しいコードを。',net:'サーバーに接続できません。もう一度お試しください。',n:(a,b)=>`写真${a}枚・曲${b}曲`},
+ pt:{code:'Código dos óculos',codeN:'É o código que aparece nos óculos em “Do celular”.',ph:'Fotos',phB:'Escolher fotos',vi:'Vídeos',viB:'Escolher vídeos',viN:'Até 3 vídeos curtos. Nos óculos você coloca em qualquer quadro.',mu:'Música',muB:'Escolher músicas',muN:'Até 10 músicas. Você pode tocar em “Escolher músicas” várias vezes. Só músicas salvas no celular (MP3, M4A…). Músicas do Spotify ou YouTube Music não podem ser enviadas.',send:'Enviar para os óculos',inst:'📲 Instalar no meu celular',noCode:'Digite o código dos óculos.',nothing:'Escolha fotos ou músicas.',prep:'Preparando…',sending:p=>`Enviando… ${p}%`,done:'Enviado! Olhe os óculos 🎉',big:'É grande demais. Envie menos músicas ou fotos.',exp:'O código expirou. Peça um novo nos óculos.',net:'Sem conexão com o servidor. Tente de novo.',n:(a,b)=>`${a} fotos · ${b} músicas`}
 }[L];
 $('#tCode').textContent=TX.code;$('#tCodeN').textContent=TX.codeN;$('#tPh').textContent=TX.ph;$('#tPhB').textContent=TX.phB;
-$('#tMu').textContent=TX.mu;$('#tMuB').textContent=TX.muB;$('#tMuN').textContent=TX.muN;$('#send').textContent=TX.send;
+$('#tVi').textContent=TX.vi;$('#tViB').textContent=TX.viB;$('#tViN').textContent=TX.viN;$('#tMu').textContent=TX.mu;$('#tMuB').textContent=TX.muB;$('#tMuN').textContent=TX.muN;$('#send').textContent=TX.send;
 $('#inst').textContent=TX.inst;let deferred=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#inst').hidden=false});
 $('#inst').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('#inst').hidden=true};
 const q=new URLSearchParams(location.search).get('c');if(q)$('#code').value=q.toUpperCase().slice(0,6);
-let photos=[],songs=[];
+let photos=[],songs=[],vids=[];
 const st=(t,c)=>{$('#st').textContent=t;$('#st').className=c||''};
-const count=()=>st(TX.n(photos.length,songs.length));
+const count=()=>st(TX.n(photos.length,songs.length)+(vids.length?' · '+vids.length+' video':''));
 $('#fPh').onchange=e=>{for(const f of e.target.files){photos.push(f);const i=new Image();i.src=URL.createObjectURL(f);$('#thumbs').append(i)}e.target.value='';count()};
-$('#fMu').onchange=e=>{for(const f of e.target.files){songs.push(f);const li=document.createElement('li');li.textContent=f.name;$('#songs').append(li)}e.target.value='';count()};
+$('#fVi').onchange=e=>{for(const f of e.target.files){if(vids.length>=3)break;vids.push(f);const li=document.createElement('li');li.textContent=f.name+' ('+Math.round(f.size/1048576)+' MB)';$('#vids').append(li)}e.target.value='';count()};
+$('#fMu').onchange=e=>{for(const f of e.target.files){if(songs.length>=10)break;songs.push(f);const li=document.createElement('li');li.textContent=f.name;$('#songs').append(li)}e.target.value='';count()};
 async function shrink(f){try{const b=await createImageBitmap(f);const s=Math.min(1,1600/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);
   c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.86))}catch(e){return f}}
 $('#send').onclick=async()=>{
   const code=$('#code').value.trim().toUpperCase();if(!/^[A-Z0-9]{4,6}$/.test(code))return st(TX.noCode,'err');
-  if(!photos.length&&!songs.length)return st(TX.nothing,'err');
+  if(!photos.length&&!songs.length&&!vids.length)return st(TX.nothing,'err');
   const b=$('#send');b.disabled=true;st(TX.prep);
   try{
     const z=new JSZip();let k=0;
     for(const f of photos){z.file('fotos/p'+(++k),await shrink(f))}
     songs.forEach((f,i)=>z.file('musica/'+String(i+1).padStart(2,'0')+'_'+f.name.replace(/[\\/]/g,'_'),f));
+    vids.forEach((f,i)=>z.file('videos/'+String(i+1).padStart(2,'0')+'_'+f.name.replace(/[\\/]/g,'_'),f));
     z.file('cuadro.json',JSON.stringify({app:'MangaLife3D',v:1}));
     const blob=await z.generateAsync({type:'blob',compression:'STORE'});
     if(blob.size>290*1048576)throw new Error(TX.big);
@@ -91,7 +99,7 @@ $('#send').onclick=async()=>{
       x.upload.onprogress=ev=>{if(ev.lengthComputable)st(TX.sending(Math.round(ev.loaded/ev.total*100)))};
       x.onload=()=>ok(x.status);x.onerror=()=>ko(new Error(TX.net));x.timeout=15*60000;x.ontimeout=()=>ko(new Error(TX.net));x.send(blob)});
     if(r===404)throw new Error(TX.exp);if(r===413)throw new Error(TX.big);if(r<200||r>=300)throw new Error(TX.net+' ('+r+')');
-    st(TX.done,'ok');photos=[];songs=[];$('#thumbs').innerHTML='';$('#songs').innerHTML='';
+    st(TX.done,'ok');photos=[];songs=[];vids=[];$('#thumbs').innerHTML='';$('#songs').innerHTML='';$('#vids').innerHTML='';
   }catch(e){st(e.message||TX.net,'err')}
   b.disabled=false;
 };
