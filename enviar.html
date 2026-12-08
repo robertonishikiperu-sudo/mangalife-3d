@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MangaLife 3D · Enviar</title>
+<meta name="theme-color" content="#e8202a">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:Bangers;src:url(fonts/bangers.woff2) format('woff2')}
+@font-face{font-family:'Comic Neue';font-weight:700;src:url(fonts/comic-neue-700.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#fbfaf7 repeating-conic-gradient(from 0deg at 50% -10%,#fff 0 4deg,#f1efe9 4deg 8deg);color:#111;font:700 18px/1.35 'Comic Neue',sans-serif}
+main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+h1{margin:4px 0 2px;font:400 46px/1 Bangers,Impact,sans-serif;color:#fff;letter-spacing:1px;text-shadow:3px 3px 0 #e8202a,-2px -2px 0 #111,2px -2px 0 #111,-2px 2px 0 #111,2px 2px 0 #111}
+h1 span{display:inline-block;background:#ffd400;color:#111;text-shadow:none;border:3px solid #111;border-radius:10px;padding:0 8px;font-size:26px;vertical-align:middle}
+.card{background:#fff;border:4px solid #111;border-radius:16px;box-shadow:5px 5px 0 #111;padding:14px;margin:16px 0}
+h2{margin:0 0 8px;font:400 28px Bangers,Impact,sans-serif;letter-spacing:1px}
+input[type=text]{width:100%;font:400 44px Bangers,Impact,sans-serif;letter-spacing:10px;text-align:center;text-transform:uppercase;border:4px solid #111;border-radius:12px;padding:6px;color:#e8202a}
+.b{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;border:4px solid #111;border-radius:14px;background:#fff;box-shadow:4px 4px 0 #111;font:400 26px Bangers,Impact,sans-serif;letter-spacing:1px;cursor:pointer;color:#111;margin-top:10px}
+.b.red{background:#e8202a;color:#fff}
+.b:disabled{opacity:.5}
+.n{color:#444;font-size:15px;margin:6px 0 0}
+#thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+#thumbs img{width:100%;aspect-ratio:4/3;object-fit:cover;border:3px solid #111;border-radius:6px}
+#songs{margin:10px 0 0;padding-left:22px}
+#st{text-align:center;min-height:1.4em;margin-top:12px}
+.ok{color:#1a7f37}.err{color:#e8202a}
+</style>
+</head>
+<body><main>
+<h1>MangaLife <span>3D</span></h1>
+<div class="card">
+  <h2 id="tCode"></h2>
+  <input type="text" id="code" maxlength="6" autocomplete="off" placeholder="·····">
+  <p class="n" id="tCodeN"></p>
+</div>
+<div class="card">
+  <h2 id="tPh"></h2>
+  <label class="b"><span id="tPhB"></span><input type="file" id="fPh" accept="image/*" multiple hidden></label>
+  <div id="thumbs"></div>
+</div>
+<div class="card">
+  <h2 id="tMu"></h2>
+  <label class="b"><span id="tMuB"></span><input type="file" id="fMu" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" multiple hidden></label>
+  <ol id="songs"></ol>
+  <p class="n" id="tMuN"></p>
+</div>
+<button class="b red" id="send"></button>
+<p id="st"></p>
+</main>
+<script src="lib/jszip.min.js"></script>
+<script>
+const SERVER='https://mangalife.onrender.com';
+const $=s=>document.querySelector(s);
+const LANGS=['es','en','ja','pt'];let n=(navigator.language||'es').slice(0,2).toLowerCase();const L=LANGS.includes(n)?n:'en';document.documentElement.lang=L;
+const TX={
+ es:{code:'Código del visor',codeN:'Es el código que ves en el visor, en «Del celular».',ph:'Fotos',phB:'Elegir fotos',mu:'Música',muB:'Elegir canciones',muN:'Solo canciones guardadas en tu celular (MP3, M4A…). Las de Spotify o YouTube Music no se pueden enviar.',send:'Enviar al visor',noCode:'Escribe el código del visor.',nothing:'Elige fotos o canciones.',prep:'Preparando…',sending:p=>`Enviando… ${p}%`,done:'¡Enviado! Mira el visor 🎉',big:'Es demasiado grande. Envía menos canciones o fotos.',exp:'El código caducó. Pide uno nuevo en el visor.',net:'No hay conexión con el servidor. Inténtalo otra vez.',n:(a,b)=>`${a} fotos · ${b} canciones`},
+ en:{code:'Headset code',codeN:'It is the code shown in the headset under “From phone”.',ph:'Photos',phB:'Choose photos',mu:'Music',muB:'Choose songs',muN:'Only songs saved on your phone (MP3, M4A…). Spotify or YouTube Music songs cannot be sent.',send:'Send to headset',noCode:'Type the headset code.',nothing:'Choose photos or songs.',prep:'Preparing…',sending:p=>`Sending… ${p}%`,done:'Sent! Look at the headset 🎉',big:'It is too big. Send fewer songs or photos.',exp:'The code expired. Get a new one in the headset.',net:'No connection to the server. Try again.',n:(a,b)=>`${a} photos · ${b} songs`},
+ ja:{code:'ヘッドセットのコード',codeN:'ヘッドセットの「スマホから」に表示されるコードです。',ph:'写真',phB:'写真を選ぶ',mu:'音楽',muB:'曲を選ぶ',muN:'スマホに保存された曲(MP3、M4Aなど)のみ。SpotifyやYouTube Musicの曲は送れません。',send:'ヘッドセットに送る',noCode:'コードを入力してください。',nothing:'写真か曲を選んでください。',prep:'準備中…',sending:p=>`送信中… ${p}%`,done:'送信しました!ヘッドセットを見てください 🎉',big:'大きすぎます。曲や写真を減らしてください。',exp:'コードの期限切れです。ヘッドセットで新しいコードを。',net:'サーバーに接続できません。もう一度お試しください。',n:(a,b)=>`写真${a}枚・曲${b}曲`},
+ pt:{code:'Código dos óculos',codeN:'É o código que aparece nos óculos em “Do celular”.',ph:'Fotos',phB:'Escolher fotos',mu:'Música',muB:'Escolher músicas',muN:'Só músicas salvas no celular (MP3, M4A…). Músicas do Spotify ou YouTube Music não podem ser enviadas.',send:'Enviar para os óculos',noCode:'Digite o código dos óculos.',nothing:'Escolha fotos ou músicas.',prep:'Preparando…',sending:p=>`Enviando… ${p}%`,done:'Enviado! Olhe os óculos 🎉',big:'É grande demais. Envie menos músicas ou fotos.',exp:'O código expirou. Peça um novo nos óculos.',net:'Sem conexão com o servidor. Tente de novo.',n:(a,b)=>`${a} fotos · ${b} músicas`}
+}[L];
+$('#tCode').textContent=TX.code;$('#tCodeN').textContent=TX.codeN;$('#tPh').textContent=TX.ph;$('#tPhB').textContent=TX.phB;
+$('#tMu').textContent=TX.mu;$('#tMuB').textContent=TX.muB;$('#tMuN').textContent=TX.muN;$('#send').textContent=TX.send;
+const q=new URLSearchParams(location.search).get('c');if(q)$('#code').value=q.toUpperCase().slice(0,6);
+let photos=[],songs=[];
+const st=(t,c)=>{$('#st').textContent=t;$('#st').className=c||''};
+const count=()=>st(TX.n(photos.length,songs.length));
+$('#fPh').onchange=e=>{for(const f of e.target.files){photos.push(f);const i=new Image();i.src=URL.createObjectURL(f);$('#thumbs').append(i)}e.target.value='';count()};
+$('#fMu').onchange=e=>{for(const f of e.target.files){songs.push(f);const li=document.createElement('li');li.textContent=f.name;$('#songs').append(li)}e.target.value='';count()};
+async function shrink(f){try{const b=await createImageBitmap(f);const s=Math.min(1,1600/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);
+  c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.86))}catch(e){return f}}
+$('#send').onclick=async()=>{
+  const code=$('#code').value.trim().toUpperCase();if(!/^[A-Z0-9]{4,6}$/.test(code))return st(TX.noCode,'err');
+  if(!photos.length&&!songs.length)return st(TX.nothing,'err');
+  const b=$('#send');b.disabled=true;st(TX.prep);
+  try{
+    const z=new JSZip();let k=0;
+    for(const f of photos){z.file('fotos/p'+(++k),await shrink(f))}
+    songs.forEach((f,i)=>z.file('musica/'+String(i+1).padStart(2,'0')+'_'+f.name.replace(/[\\/]/g,'_'),f));
+    z.file('cuadro.json',JSON.stringify({app:'MangaLife3D',v:1}));
+    const blob=await z.generateAsync({type:'blob',compression:'STORE'});
+    if(blob.size>290*1048576)throw new Error(TX.big);
+    const r=await new Promise((ok,ko)=>{const x=new XMLHttpRequest();x.open('PUT',SERVER+'/api/slot/'+code);x.setRequestHeader('Content-Type','application/zip');
+      x.upload.onprogress=ev=>{if(ev.lengthComputable)st(TX.sending(Math.round(ev.loaded/ev.total*100)))};
+      x.onload=()=>ok(x.status);x.onerror=()=>ko(new Error(TX.net));x.timeout=15*60000;x.ontimeout=()=>ko(new Error(TX.net));x.send(blob)});
+    if(r===404)throw new Error(TX.exp);if(r===413)throw new Error(TX.big);if(r<200||r>=300)throw new Error(TX.net+' ('+r+')');
+    st(TX.done,'ok');photos=[];songs=[];$('#thumbs').innerHTML='';$('#songs').innerHTML='';
+  }catch(e){st(e.message||TX.net,'err')}
+  b.disabled=false;
+};
+</script>
+</body>
+</html>
