@@ -40,10 +40,10 @@ import * as THREE from 'three';
 const LANGS=['es','en','ja','pt'];let lp='auto';try{lp=localStorage.getItem('ml_lang')||'auto'}catch(e){}
 const LANG=LANGS.includes(lp)?lp:(n=>LANGS.includes(n)?n:'en')(String((navigator.languages&&navigator.languages[0])||navigator.language||'es').toLowerCase().slice(0,2));
 const TX={
- es:{more:'Para enviar más, escribe en el celular este código NUEVO.',proT:'PRO (prueba)',m360:'360°',needPro:'Función PRO',free3:'Versión gratis: hasta 3 canciones. Con PRO, más.',addT:'＋ Adornos',tSfx:'Onomatopeyas',tBub:'Globos',tEmo:'Emojis',delHint:'Para borrar un adorno: agárralo con el gatillo y aprieta A o X.',sfxAll:['¡BOOM!','¡ZAS!','¡WOW!','¡POW!','¡CRASH!','¡JAJA!','ドン!','ゴゴゴ','ドキドキ','キラキラ','ZZZ','¡OH NO!'],phr:['¡Te quiero!','¡Feliz cumpleaños!','Te extraño','Siempre en mi corazón','¡Qué bonito!','¡Familia!','¡Jajaja!','¡Gracias!'],phone:'Del celular',pairT:'Recibir del celular',pair1:'En tu celular abre la app «MangaLife 3D» y escribe este código. Ahí eliges fotos y música.',pair2:'Primera vez: abre en el celular robertonishikiperu-sudo.github.io/mangalife-3d/enviar.html e instálala. (La app MangaLife normal también sirve para fotos: «Pasar a la tele»).',music:'Música',noMusic:'Aún no hay música. Envíala desde el celular.',wake:'Conectando con el servidor… (puede tardar 1 minuto)',wait:'Esperando tu celular… (el código dura 30 min)',arrived:'¡Llegó! Cargando…',expired:'El código caducó. Cierra y vuelve a intentarlo.',noconn:'No hay conexión con el servidor de MangaLife.',recv:n=>`¡Listo! Llegaron ${n} fotos`,vid:' y un video',pick:'Elegir mis fotos',vr:'Entrar en 3D (VR)',mr:'Ver en mi sala (MR)',hi:'Arrastra para mirar alrededor. Clic: acercar una viñeta. Clic derecho: elegir su foto. Arrastra las onomatopeyas; rueda = tamaño, Shift+rueda = girar. Rueda sobre una foto = zoom; Shift+arrastrar = moverla.',hivr:'En el visor: gatillo = acercar una foto. Botón del dedo medio sobre una viñeta = elegir una foto de tu galería. Fuera de las viñetas = cambiar fotos.',gal:'Elige una foto',galEmpty:'Ejemplos. Agrega tus fotos con «Elegir mis fotos» antes de entrar.',close:'Cerrar',add:'+ Mis fotos',again:'Toca «Entrar en 3D» para volver.',grab:'Apunta a un adorno y usa la palanca: ↑↓ tamaño, ←→ girar. Mantén el gatillo para moverlo. Sobre una foto: mueve la mano para centrarla; dos manos o palanca = zoom.',noxr:'Abre esta página en el navegador del Meta Quest para verla en 3D.',got:n=>`${n} fotos listas`,welcome:'¡Bienvenido a MangaLife 3D!',center:'Tus fotos en 3D',sfx:['¡BOOM!','ドン!','¡ZAS!','¡WOW!','ゴゴゴ']},
- en:{more:'To send more, type this NEW code on your phone.',proT:'PRO (test)',m360:'360°',needPro:'PRO feature',free3:'Free version: up to 3 songs. More with PRO.',addT:'＋ Stickers',tSfx:'Sound FX',tBub:'Bubbles',tEmo:'Emojis',delHint:'To delete a sticker: grab it with the trigger and press A or X.',sfxAll:['BOOM!','ZAP!','WOW!','POW!','CRASH!','HAHA!','ドン!','ゴゴゴ','ドキドキ','キラキラ','ZZZ','OH NO!'],phr:['I love you!','Happy birthday!','I miss you','Always in my heart','So beautiful!','Family!','Hahaha!','Thank you!'],phone:'From phone',pairT:'Receive from your phone',pair1:'On your phone open the “MangaLife 3D” app and type this code. Choose photos and music there.',pair2:'First time: on your phone open robertonishikiperu-sudo.github.io/mangalife-3d/enviar.html and install it. (The regular MangaLife app also works for photos: “Send to TV”).',music:'Music',noMusic:'No music yet. Send it from your phone.',wake:'Connecting to the server… (may take 1 minute)',wait:'Waiting for your phone… (code lasts 30 min)',arrived:'It arrived! Loading…',expired:'The code expired. Close and try again.',noconn:'No connection to the MangaLife server.',recv:n=>`Done! ${n} photos arrived`,vid:' and a video',pick:'Choose my photos',vr:'Enter 3D (VR)',mr:'See it in my room (MR)',hi:'Drag to look around. Click: bring a panel closer. Right-click: choose its photo. Drag the sound effects; wheel = size, Shift+wheel = rotate. Wheel on a photo = zoom; Shift+drag = move it.',hivr:'In the headset: trigger = bring a photo closer. Grip button on a panel = choose a photo from your gallery. Grip elsewhere = change photos.',gal:'Choose a photo',galEmpty:'Samples. Add your photos with “Choose my photos” before entering.',close:'Close',add:'+ My photos',again:'Tap “Enter 3D” to go back in.',grab:'Point at a sticker and use the stick: ↑↓ size, ←→ rotate. Hold the trigger to move it. On a photo: move your hand to center it; two hands or stick = zoom.',noxr:'Open this page in the Meta Quest browser to see it in 3D.',got:n=>`${n} photos ready`,welcome:'Welcome to MangaLife 3D!',center:'Your photos in 3D',sfx:['BOOM!','ドン!','ZAP!','WOW!','ゴゴゴ']},
- ja:{more:'さらに送るには、この新しいコードをスマホに入力。',proT:'PRO(テスト)',m360:'360°',needPro:'PRO機能',free3:'無料版は3曲まで。PROならもっと。',addT:'＋ スタンプ',tSfx:'擬音語',tBub:'吹き出し',tEmo:'絵文字',delHint:'消すには: トリガーでつかんでAかXを押す。',sfxAll:['ドーン!','ズバッ!','ワーッ!','バーン!','ガシャン!','あはは!','ドン!','ゴゴゴ','ドキドキ','キラキラ','ZZZ','えーっ!'],phr:['大好き!','誕生日 おめでとう!','会いたいな','ずっと 心の中に','きれい!','家族!','あはは!','ありがとう!'],phone:'スマホから',pairT:'スマホから受け取る',pair1:'スマホで「MangaLife 3D」アプリを開き、このコードを入力。写真と音楽を選べます。',pair2:'初回: スマホで robertonishikiperu-sudo.github.io/mangalife-3d/enviar.html を開いてインストール。(写真だけなら通常のMangaLifeアプリの「テレビに送る」でもOK)',music:'音楽',noMusic:'まだ音楽がありません。スマホから送ってください。',wake:'サーバーに接続中…(1分ほどかかることがあります)',wait:'スマホを待っています…(コードは30分有効)',arrived:'届きました!読み込み中…',expired:'コードの期限が切れました。閉じてもう一度。',noconn:'MangaLifeサーバーに接続できません。',recv:n=>`完了!写真${n}枚が届きました`,vid:'と動画',pick:'写真を選ぶ',vr:'3Dで見る(VR)',mr:'部屋で見る(MR)',hi:'ドラッグで見回す。クリックでコマを拡大、右クリックで写真を選択。擬音語はドラッグで移動、ホイールでサイズ、Shift+ホイールで回転。写真の上でホイール=ズーム、Shift+ドラッグ=移動。',hivr:'ヘッドセット: トリガーでコマを拡大。コマを指してグリップボタンでギャラリーから写真を選択。コマ以外でグリップ=写真を切り替え。',gal:'写真を選ぶ',galEmpty:'サンプルです。入る前に「写真を選ぶ」で写真を追加してください。',close:'閉じる',add:'+ 写真',again:'「3Dで見る」をタップして戻ってください。',grab:'スタンプを指してスティック: ↑↓サイズ、←→回転。トリガーを押し続けると移動。 写真の上では手を動かして位置調整、両手かスティックでズーム。',noxr:'Meta Questのブラウザで開くと3Dで見られます。',got:n=>`${n}枚の写真を準備しました`,welcome:'MangaLife 3Dへようこそ!',center:'写真を3Dで',sfx:['ドーン!','ドン!','ズバッ!','ワーッ!','ゴゴゴ']},
- pt:{more:'Para enviar mais, digite no celular este código NOVO.',proT:'PRO (teste)',m360:'360°',needPro:'Função PRO',free3:'Versão grátis: até 3 músicas. Com PRO, mais.',addT:'＋ Adesivos',tSfx:'Onomatopeias',tBub:'Balões',tEmo:'Emojis',delHint:'Para apagar: segure com o gatilho e aperte A ou X.',sfxAll:['BUM!','ZÁS!','UAU!','POW!','CRASH!','KKKK!','ドン!','ゴゴゴ','ドキドキ','キラキラ','ZZZ','AI NÃO!'],phr:['Te amo!','Feliz aniversário!','Saudade','Sempre no meu coração','Que lindo!','Família!','Kkkkk!','Obrigado!'],phone:'Do celular',pairT:'Receber do celular',pair1:'No celular abra o app “MangaLife 3D” e digite este código. Lá você escolhe fotos e músicas.',pair2:'Primeira vez: no celular abra robertonishikiperu-sudo.github.io/mangalife-3d/enviar.html e instale. (O app MangaLife normal também serve para fotos: “Enviar para a TV”).',music:'Música',noMusic:'Ainda não há música. Envie pelo celular.',wake:'Conectando ao servidor… (pode levar 1 minuto)',wait:'Esperando seu celular… (o código dura 30 min)',arrived:'Chegou! Carregando…',expired:'O código expirou. Feche e tente de novo.',noconn:'Sem conexão com o servidor do MangaLife.',recv:n=>`Pronto! Chegaram ${n} fotos`,vid:' e um vídeo',pick:'Escolher minhas fotos',vr:'Entrar em 3D (VR)',mr:'Ver na minha sala (MR)',hi:'Arraste para olhar ao redor. Clique: aproximar um quadro. Clique direito: escolher a foto. Arraste as onomatopeias; roda = tamanho, Shift+roda = girar. Roda numa foto = zoom; Shift+arrastar = movê-la.',hivr:'No óculos: gatilho = aproximar uma foto. Botão do dedo médio num quadro = escolher uma foto da sua galeria. Fora dos quadros = trocar fotos.',gal:'Escolha uma foto',galEmpty:'Exemplos. Adicione suas fotos com “Escolher minhas fotos” antes de entrar.',close:'Fechar',add:'+ Minhas fotos',again:'Toque em “Entrar em 3D” para voltar.',grab:'Aponte para um adesivo e use a alavanca: ↑↓ tamanho, ←→ girar. Segure o gatilho para movê-lo. Numa foto: mova a mão para centralizá-la; duas mãos ou alavanca = zoom.',noxr:'Abra esta página no navegador do Meta Quest para ver em 3D.',got:n=>`${n} fotos prontas`,welcome:'Bem-vindo ao MangaLife 3D!',center:'Suas fotos em 3D',sfx:['BUM!','ドン!','ZÁS!','UAU!','ゴゴゴ']}
+ es:{write:'✏️ Escribir',kbBub:'💬 Globo',kbSfx:'💥 Onomatopeya',kbHint:'Escribe tu texto…',more:'Para enviar más, escribe en el celular este código NUEVO.',proT:'PRO (prueba)',m360:'360°',needPro:'Función PRO',free3:'Versión gratis: hasta 3 canciones. Con PRO, más.',addT:'＋ Adornos',tSfx:'Onomatopeyas',tBub:'Globos',tEmo:'Emojis',delHint:'Para borrar un adorno: agárralo con el gatillo y aprieta A o X.',sfxAll:['¡BOOM!','¡ZAS!','¡WOW!','¡POW!','¡CRASH!','¡JAJA!','ドン!','ゴゴゴ','ドキドキ','キラキラ','ZZZ','¡OH NO!','¡MIAU!','¡GUAU!','¡GRRR!','¡ROARRR!'],phr:['¡Te quiero!','¡Feliz cumpleaños!','Te extraño','Siempre en mi corazón','¡Qué bonito!','¡Familia!','¡Jajaja!','¡Gracias!'],phone:'Del celular',pairT:'Recibir del celular',pair1:'En tu celular abre la app «MangaLife 3D» y escribe este código. Ahí eliges fotos y música.',pair2:'Primera vez: abre en el celular robertonishikiperu-sudo.github.io/mangalife-3d/enviar.html e instálala. (La app MangaLife normal también sirve para fotos: «Pasar a la tele»).',music:'Música',noMusic:'Aún no hay música. Envíala desde el celular.',wake:'Conectando con el servidor… (puede tardar 1 minuto)',wait:'Esperando tu celular… (el código dura 30 min)',arrived:'¡Llegó! Cargando…',expired:'El código caducó. Cierra y vuelve a intentarlo.',noconn:'No hay conexión con el servidor de MangaLife.',recv:n=>`¡Listo! Llegaron ${n} fotos`,vid:' y un video',pick:'Elegir mis fotos',vr:'Entrar en 3D (VR)',mr:'Ver en mi sala (MR)',hi:'Arrastra para mirar alrededor. Clic: acercar una viñeta. Clic derecho: elegir su foto. Arrastra las onomatopeyas; rueda = tamaño, Shift+rueda = girar. Rueda sobre una foto = zoom; Shift+arrastrar = moverla.',hivr:'En el visor: gatillo = acercar una foto. Botón del dedo medio sobre una viñeta = elegir una foto de tu galería. Fuera de las viñetas = cambiar fotos.',gal:'Elige una foto',galEmpty:'Ejemplos. Agrega tus fotos con «Elegir mis fotos» antes de entrar.',close:'Cerrar',add:'+ Mis fotos',again:'Toca «Entrar en 3D» para volver.',grab:'Apunta a un adorno y usa la palanca: ↑↓ tamaño, ←→ girar. Mantén el gatillo para moverlo. Sobre una foto: mueve la mano para centrarla; dos manos o palanca = zoom.',noxr:'Abre esta página en el navegador del Meta Quest para verla en 3D.',got:n=>`${n} fotos listas`,welcome:'¡Bienvenido a MangaLife 3D!',center:'Tus fotos en 3D',sfx:['¡BOOM!','ドン!','¡ZAS!','¡WOW!','ゴゴゴ']},
+ en:{write:'✏️ Write',kbBub:'💬 Bubble',kbSfx:'💥 Sound FX',kbHint:'Type your text…',more:'To send more, type this NEW code on your phone.',proT:'PRO (test)',m360:'360°',needPro:'PRO feature',free3:'Free version: up to 3 songs. More with PRO.',addT:'＋ Stickers',tSfx:'Sound FX',tBub:'Bubbles',tEmo:'Emojis',delHint:'To delete a sticker: grab it with the trigger and press A or X.',sfxAll:['BOOM!','ZAP!','WOW!','POW!','CRASH!','HAHA!','ドン!','ゴゴゴ','ドキドキ','キラキラ','ZZZ','OH NO!','MEOW!','WOOF!','GRRR!','ROARRR!'],phr:['I love you!','Happy birthday!','I miss you','Always in my heart','So beautiful!','Family!','Hahaha!','Thank you!'],phone:'From phone',pairT:'Receive from your phone',pair1:'On your phone open the “MangaLife 3D” app and type this code. Choose photos and music there.',pair2:'First time: on your phone open robertonishikiperu-sudo.github.io/mangalife-3d/enviar.html and install it. (The regular MangaLife app also works for photos: “Send to TV”).',music:'Music',noMusic:'No music yet. Send it from your phone.',wake:'Connecting to the server… (may take 1 minute)',wait:'Waiting for your phone… (code lasts 30 min)',arrived:'It arrived! Loading…',expired:'The code expired. Close and try again.',noconn:'No connection to the MangaLife server.',recv:n=>`Done! ${n} photos arrived`,vid:' and a video',pick:'Choose my photos',vr:'Enter 3D (VR)',mr:'See it in my room (MR)',hi:'Drag to look around. Click: bring a panel closer. Right-click: choose its photo. Drag the sound effects; wheel = size, Shift+wheel = rotate. Wheel on a photo = zoom; Shift+drag = move it.',hivr:'In the headset: trigger = bring a photo closer. Grip button on a panel = choose a photo from your gallery. Grip elsewhere = change photos.',gal:'Choose a photo',galEmpty:'Samples. Add your photos with “Choose my photos” before entering.',close:'Close',add:'+ My photos',again:'Tap “Enter 3D” to go back in.',grab:'Point at a sticker and use the stick: ↑↓ size, ←→ rotate. Hold the trigger to move it. On a photo: move your hand to center it; two hands or stick = zoom.',noxr:'Open this page in the Meta Quest browser to see it in 3D.',got:n=>`${n} photos ready`,welcome:'Welcome to MangaLife 3D!',center:'Your photos in 3D',sfx:['BOOM!','ドン!','ZAP!','WOW!','ゴゴゴ']},
+ ja:{write:'✏️ 書く',kbBub:'💬 吹き出し',kbSfx:'💥 擬音語',kbHint:'文字を入力…',more:'さらに送るには、この新しいコードをスマホに入力。',proT:'PRO(テスト)',m360:'360°',needPro:'PRO機能',free3:'無料版は3曲まで。PROならもっと。',addT:'＋ スタンプ',tSfx:'擬音語',tBub:'吹き出し',tEmo:'絵文字',delHint:'消すには: トリガーでつかんでAかXを押す。',sfxAll:['ドーン!','ズバッ!','ワーッ!','バーン!','ガシャン!','あはは!','ドン!','ゴゴゴ','ドキドキ','キラキラ','ZZZ','えーっ!','ニャー!','ワン!','ガルル!','ガオー!'],phr:['大好き!','誕生日 おめでとう!','会いたいな','ずっと 心の中に','きれい!','家族!','あはは!','ありがとう!'],phone:'スマホから',pairT:'スマホから受け取る',pair1:'スマホで「MangaLife 3D」アプリを開き、このコードを入力。写真と音楽を選べます。',pair2:'初回: スマホで robertonishikiperu-sudo.github.io/mangalife-3d/enviar.html を開いてインストール。(写真だけなら通常のMangaLifeアプリの「テレビに送る」でもOK)',music:'音楽',noMusic:'まだ音楽がありません。スマホから送ってください。',wake:'サーバーに接続中…(1分ほどかかることがあります)',wait:'スマホを待っています…(コードは30分有効)',arrived:'届きました!読み込み中…',expired:'コードの期限が切れました。閉じてもう一度。',noconn:'MangaLifeサーバーに接続できません。',recv:n=>`完了!写真${n}枚が届きました`,vid:'と動画',pick:'写真を選ぶ',vr:'3Dで見る(VR)',mr:'部屋で見る(MR)',hi:'ドラッグで見回す。クリックでコマを拡大、右クリックで写真を選択。擬音語はドラッグで移動、ホイールでサイズ、Shift+ホイールで回転。写真の上でホイール=ズーム、Shift+ドラッグ=移動。',hivr:'ヘッドセット: トリガーでコマを拡大。コマを指してグリップボタンでギャラリーから写真を選択。コマ以外でグリップ=写真を切り替え。',gal:'写真を選ぶ',galEmpty:'サンプルです。入る前に「写真を選ぶ」で写真を追加してください。',close:'閉じる',add:'+ 写真',again:'「3Dで見る」をタップして戻ってください。',grab:'スタンプを指してスティック: ↑↓サイズ、←→回転。トリガーを押し続けると移動。 写真の上では手を動かして位置調整、両手かスティックでズーム。',noxr:'Meta Questのブラウザで開くと3Dで見られます。',got:n=>`${n}枚の写真を準備しました`,welcome:'MangaLife 3Dへようこそ!',center:'写真を3Dで',sfx:['ドーン!','ドン!','ズバッ!','ワーッ!','ゴゴゴ']},
+ pt:{write:'✏️ Escrever',kbBub:'💬 Balão',kbSfx:'💥 Onomatopeia',kbHint:'Escreva seu texto…',more:'Para enviar mais, digite no celular este código NOVO.',proT:'PRO (teste)',m360:'360°',needPro:'Função PRO',free3:'Versão grátis: até 3 músicas. Com PRO, mais.',addT:'＋ Adesivos',tSfx:'Onomatopeias',tBub:'Balões',tEmo:'Emojis',delHint:'Para apagar: segure com o gatilho e aperte A ou X.',sfxAll:['BUM!','ZÁS!','UAU!','POW!','CRASH!','KKKK!','ドン!','ゴゴゴ','ドキドキ','キラキラ','ZZZ','AI NÃO!','MIAU!','AU AU!','GRRR!','ROARRR!'],phr:['Te amo!','Feliz aniversário!','Saudade','Sempre no meu coração','Que lindo!','Família!','Kkkkk!','Obrigado!'],phone:'Do celular',pairT:'Receber do celular',pair1:'No celular abra o app “MangaLife 3D” e digite este código. Lá você escolhe fotos e músicas.',pair2:'Primeira vez: no celular abra robertonishikiperu-sudo.github.io/mangalife-3d/enviar.html e instale. (O app MangaLife normal também serve para fotos: “Enviar para a TV”).',music:'Música',noMusic:'Ainda não há música. Envie pelo celular.',wake:'Conectando ao servidor… (pode levar 1 minuto)',wait:'Esperando seu celular… (o código dura 30 min)',arrived:'Chegou! Carregando…',expired:'O código expirou. Feche e tente de novo.',noconn:'Sem conexão com o servidor do MangaLife.',recv:n=>`Pronto! Chegaram ${n} fotos`,vid:' e um vídeo',pick:'Escolher minhas fotos',vr:'Entrar em 3D (VR)',mr:'Ver na minha sala (MR)',hi:'Arraste para olhar ao redor. Clique: aproximar um quadro. Clique direito: escolher a foto. Arraste as onomatopeias; roda = tamanho, Shift+roda = girar. Roda numa foto = zoom; Shift+arrastar = movê-la.',hivr:'No óculos: gatilho = aproximar uma foto. Botão do dedo médio num quadro = escolher uma foto da sua galeria. Fora dos quadros = trocar fotos.',gal:'Escolha uma foto',galEmpty:'Exemplos. Adicione suas fotos com “Escolher minhas fotos” antes de entrar.',close:'Fechar',add:'+ Minhas fotos',again:'Toque em “Entrar em 3D” para voltar.',grab:'Aponte para um adesivo e use a alavanca: ↑↓ tamanho, ←→ girar. Segure o gatilho para movê-lo. Numa foto: mova a mão para centralizá-la; duas mãos ou alavanca = zoom.',noxr:'Abra esta página no navegador do Meta Quest para ver em 3D.',got:n=>`${n} fotos prontas`,welcome:'Bem-vindo ao MangaLife 3D!',center:'Suas fotos em 3D',sfx:['BUM!','ドン!','ZÁS!','UAU!','ゴゴゴ']}
 }[LANG];
 document.documentElement.lang=LANG;
 const $=s=>document.querySelector(s);
@@ -226,27 +226,78 @@ function buildAdd(){
     g.fillStyle='#111';g.fillRect(0,0,W,H);g.fillStyle='#fbfaf7';g.fillRect(14,14,W-28,H-28);g.fillStyle='#111';g.fillRect(14,1122,W-28,4);
     g.fillStyle='#555';g.font='bold 30px "Comic Neue", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(TX.delHint,W/2,1092)}))}));
   bg.position.y=-.1;bg.userData.act='bg';addp.g.add(bg);addp.hits.push(bg);
-  const b360=galButton((is360()?'✔ ':'')+TX.m360+(PRO?'':' · PRO'),.42,.11,'m360',is360());b360.position.set(-.38,-.62,.01);addp.g.add(b360);addp.hits.push(b360);
-  const bpro=galButton(TX.proT+(PRO?': ON':': OFF'),.5,.11,'pro',PRO);bpro.position.set(.3,-.62,.01);addp.g.add(bpro);addp.hits.push(bpro);
+  const bw=galButton(TX.write,.4,.11,'write');bw.position.set(-.5,-.62,.01);addp.g.add(bw);addp.hits.push(bw);
+  const b360=galButton((is360()?'✔ ':'')+TX.m360+(PRO?'':' · PRO'),.32,.11,'m360',is360());b360.position.set(-.08,-.62,.01);addp.g.add(b360);addp.hits.push(b360);
+  const bpro=galButton(TX.proT+(PRO?': ON':': OFF'),.46,.11,'pro',PRO);bpro.position.set(.43,-.62,.01);addp.g.add(bpro);addp.hits.push(bpro);
   [['sfx',TX.tSfx],['bub',TX.tBub],['emo',TX.tEmo]].forEach(([k,l],i)=>{const b=galButton(l,.36,.1,{tab:k},addp.tab===k);b.position.set(-.5+i*.39,.45,.01);addp.g.add(b);addp.hits.push(b)});
   const close=galButton('✕',.1,.1,'close',true);close.position.set(.66,.45,.01);addp.g.add(close);addp.hits.push(close);
   const put=(c,w,h,x,y,act)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex(c)}));m.position.set(x,y,.01);m.userData.act=act;addp.g.add(m);addp.hits.push(m)};
   if(addp.tab==='emo')EMOJIS.forEach((e,k)=>put(cellCanvas(180,180,(g,W,H)=>{g.font='130px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(e,W/2,H/2+8)}),.18,.18,-.555+(k%6)*.222,.24-Math.floor(k/6)*.21,{add:['emo',e]}));
-  if(addp.tab==='sfx')TX.sfxAll.forEach((t,k)=>{const col=SFXCOL[k%4];put(cellCanvas(320,170,(g,W,H)=>{g.fillStyle='#f1efe9';g.fillRect(6,6,W-12,H-12);let fs=84;g.font=fs+'px Bangers, Impact, sans-serif';while(g.measureText(t).width>W-40&&fs>30){fs-=4;g.font=fs+'px Bangers, Impact, sans-serif'}g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=12;g.strokeStyle='#111';g.strokeText(t,W/2,H/2+4);g.fillStyle=col;g.fillText(t,W/2,H/2+4)}),.32,.17,-.5+(k%4)*.335,.22-Math.floor(k/4)*.21,{add:['sfx',t,col]})});
+  if(addp.tab==='sfx')TX.sfxAll.forEach((t,k)=>{const col=SFXCOL[k%4];put(cellCanvas(320,170,(g,W,H)=>{g.fillStyle='#f1efe9';g.fillRect(6,6,W-12,H-12);let fs=84;g.font=fs+'px Bangers, Impact, sans-serif';while(g.measureText(t).width>W-40&&fs>30){fs-=4;g.font=fs+'px Bangers, Impact, sans-serif'}g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=12;g.strokeStyle='#111';g.strokeText(t,W/2,H/2+4);g.fillStyle=col;g.fillText(t,W/2,H/2+4)}),.32,.15,-.5+(k%4)*.335,.27-Math.floor(k/4)*.185,{add:['sfx',t,col]})});
   if(addp.tab==='bub')TX.phr.forEach((t,k)=>put(cellCanvas(640,150,(g,W,H)=>{g.fillStyle='#111';g.font='bold 52px "Comic Neue", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('💬 '+t,W/2,H/2+3)}),.64,.15,-.34+(k%2)*.68,.24-Math.floor(k/2)*.19,{add:['bub',t]}));
 }
 function openAdd(){
-  if(gal.open)closeGallery();if(pair.open)closePair();addp.open=true;buildAdd();
+  if(kb.open)closeKb();if(gal.open)closeGallery();if(pair.open)closePair();addp.open=true;buildAdd();
   const {p:cp,d}=viewer();d.y=0;d.normalize();addp.g.position.copy(cp).addScaledVector(d,1.15);addp.g.position.y=cp.y-.1;addp.g.lookAt(cp.x,addp.g.position.y,cp.z);addp.g.visible=true;hl.visible=false;
 }
 function closeAdd(){addp.open=false;addp.g.visible=false}
 function addAction(a){
   if(a==='close')return closeAdd();
   if(a&&a.tab){addp.tab=a.tab;buildAdd();return}
+  if(a==='write'){closeAdd();openKb(addp.tab==='sfx'?'sfx':'bub');return}
   if(a==='pro'){PRO=!PRO;DB.put('pro',PRO).catch(()=>{});if(!PRO&&M360){buildPanels()}buildAdd();return}
   if(a==='m360'){if(!PRO){msg(TX.needPro);return}M360=!M360;DB.put('m360',M360).catch(()=>{});buildPanels();buildAdd();return}
   if(a&&a.add){closeAdd();addSticker(...a.add)}
 }
+/* ---------- teclado flotante: escribir tu propio globo u onomatopeya ---------- */
+const kb={g:new THREE.Group(),hits:[],open:false,mode:'bub',text:'',caps:true,prev:null};scene.add(kb.g);kb.g.visible=false;
+const KROWS=['1234567890','QWERTYUIOP','ASDFGHJKLÑ','ZXCVBNMÁÉÍ','ÓÚ¡!¿?,.♥-'];
+function kbPreview(){
+  const c=kb.prevC,g=c.getContext('2d'),W=c.width,H=c.height;g.fillStyle='#111';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.fillRect(8,8,W-16,H-16);
+  g.textAlign='center';g.textBaseline='middle';const t=kb.text;
+  if(!t){g.fillStyle='#999';g.font='bold 54px "Comic Neue", sans-serif';g.fillText(TX.kbHint,W/2,H/2)}
+  else if(kb.mode==='sfx'){let fs=120;g.font=fs+'px Bangers, Impact, sans-serif';while(g.measureText(t).width>W-80&&fs>40){fs-=6;g.font=fs+'px Bangers, Impact, sans-serif'}
+    g.lineJoin='round';g.lineWidth=14;g.strokeStyle='#111';g.strokeText(t,W/2,H/2+6);g.fillStyle='#ffd400';g.fillText(t,W/2,H/2+6)}
+  else{let fs=64;g.font='bold '+fs+'px "Comic Neue", sans-serif';while(g.measureText(t).width>W-80&&fs>28){fs-=4;g.font='bold '+fs+'px "Comic Neue", sans-serif'}g.fillStyle='#111';g.fillText('💬 '+t,W/2,H/2)}
+  kb.prevT.needsUpdate=true;
+}
+function keyMesh(label,w,h,act,on){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex(txtCanvas(Math.round(w*1000),Math.round(h*1000),(g,W,H)=>{
+    g.fillStyle='#111';g.fillRect(0,0,W,H);g.fillStyle=on?'#e8202a':'#fff';g.fillRect(6,6,W-12,H-12);g.fillStyle=on?'#fff':'#111';
+    g.font=`bold ${Math.round(H*.5)}px "Comic Neue", "Noto Color Emoji", sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(label,W/2,H/2+2)}))}));
+  m.userData.act=act;kb.g.add(m);kb.hits.push(m);return m}
+function buildKb(){
+  kb.g.clear();kb.hits=[];
+  const bg=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.2),new THREE.MeshBasicMaterial({map:tex(txtCanvas(1500,1200,(g,W,H)=>{g.fillStyle='#111';g.fillRect(0,0,W,H);g.fillStyle='#fbfaf7';g.fillRect(14,14,W-28,H-28)}))}));
+  bg.position.y=-.04;bg.userData.act='bg';kb.g.add(bg);kb.hits.push(bg);
+  keyMesh(TX.kbBub,.36,.09,{mode:'bub'},kb.mode==='bub').position.set(-.48,.49,.01);
+  keyMesh(TX.kbSfx,.46,.09,{mode:'sfx'},kb.mode==='sfx').position.set(-.05,.49,.01);
+  keyMesh('✕',.09,.09,'close',true).position.set(.66,.49,.01);
+  kb.prevC=txtCanvas(1300,190,()=>{});kb.prevT=tex(kb.prevC);
+  const pv=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.19),new THREE.MeshBasicMaterial({map:kb.prevT}));pv.position.set(0,.32,.01);kb.g.add(pv);kbPreview();
+  KROWS.forEach((row,r)=>[...row].forEach((ch,k)=>{const lab=/[A-ZÑÁÉÍÓÚ]/.test(ch)&&!kb.caps?ch.toLowerCase():ch;
+    keyMesh(lab,.118,.1,{key:lab}).position.set(-.6+k*.133,.16-r*.115,.01)}));
+  keyMesh(kb.caps?'⇧ ABC':'⇧ abc',.25,.1,'caps',kb.caps).position.set(-.54,-.42,.01);
+  keyMesh('␣',.5,.1,{key:' '}).position.set(-.12,-.42,.01);
+  keyMesh('⌫',.17,.1,'back').position.set(.24,-.42,.01);
+  keyMesh('✔',.25,.1,'ok',true).position.set(.5,-.42,.01);
+}
+function openKb(mode){
+  kb.mode=mode||kb.mode;kb.text='';kb.caps=true;kb.open=true;buildKb();
+  const {p:cp,d}=viewer();d.y=0;d.normalize();kb.g.position.copy(cp).addScaledVector(d,1.1);kb.g.position.y=cp.y-.15;kb.g.lookAt(cp.x,kb.g.position.y,cp.z);kb.g.visible=true;hl.visible=false;
+}
+function closeKb(){kb.open=false;kb.g.visible=false}
+function kbType(ch){if(kb.text.length>=40)return;kb.text+=ch;if(kb.caps&&/[a-zA-ZÑñÁÉÍÓÚáéíóú]/.test(ch)){kb.caps=false;buildKb()}else kbPreview()}
+function kbAction(a){
+  if(a==='close')return closeKb();
+  if(a&&a.mode){kb.mode=a.mode;buildKb();return}
+  if(a==='caps'){kb.caps=!kb.caps;buildKb();return}
+  if(a==='back'){kb.text=kb.text.slice(0,-1);kbPreview();return}
+  if(a==='ok'){const t=kb.text.trim();if(!t)return closeKb();closeKb();addSticker(kb.mode,kb.mode==='sfx'?t.toUpperCase():t,'#ffd400');return}
+  if(a&&a.key!=null)kbType(a.key);
+}
+addEventListener('keydown',e=>{if(!kb.open)return;if(e.key==='Backspace'){kbAction('back');e.preventDefault()}else if(e.key==='Enter')kbAction('ok');else if(e.key==='Escape')closeKb();else if(e.key.length===1){kb.text.length<40&&(kb.text+=e.key);kbPreview()}});
+
 /* botón flotante ＋ pegado al mando izquierdo */
 const plusBtn=new THREE.Mesh(new THREE.CircleGeometry(.035,32),new THREE.MeshBasicMaterial({map:tex(txtCanvas(128,128,(g,W,H)=>{g.fillStyle='#111';g.beginPath();g.arc(64,64,64,0,7);g.fill();g.fillStyle='#e8202a';g.beginPath();g.arc(64,64,56,0,7);g.fill();g.fillStyle='#fff';g.fillRect(56,30,16,68);g.fillRect(30,56,68,16)})),transparent:true}));
 plusBtn.visible=false;plusBtn.userData.act='plus';
@@ -502,6 +553,7 @@ function placeHL(p){if(!p){hl.visible=false;return}p.m.updateMatrixWorld();p.m.g
 
 /* ---------- acciones comunes (visor y ratón) ---------- */
 function actSelect(o,d){
+  if(kb.open){ray.set(o,d);const h=ray.intersectObjects(kb.hits,false)[0];if(h&&h.object.userData.act!=='bg')kbAction(h.object.userData.act);else if(!h)closeKb();return}
   if(addp.open){ray.set(o,d);const h=ray.intersectObjects(addp.hits,false)[0];if(h){if(h.object.userData.act!=='bg')addAction(h.object.userData.act)}else closeAdd();return}
   if(plusBtn.visible){ray.set(o,d);if(ray.intersectObject(plusBtn,false)[0])return openAdd()}
   if(pair.open){ray.set(o,d);const h=ray.intersectObjects(pair.hits,false)[0];if(!h||h.object.userData.act==='close')closePair();return}
@@ -509,6 +561,7 @@ function actSelect(o,d){
   const p=hitPanel(o,d);if(p)toggleFocus(p);else if(focused)toggleFocus(focused);
 }
 function actSqueeze(o,d){
+  if(kb.open)return closeKb();
   if(gal.open)return closeGallery();
   if(addp.open)return closeAdd();
   if(pair.open)return closePair();
@@ -521,7 +574,7 @@ renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 const mouseRay=e=>{ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),camera);return[ray.ray.origin.clone(),ray.ray.direction.clone()]};
 let hoverS=null;
 renderer.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false,btn:e.button};
-  if(e.button===0&&!gal.open&&!pair.open&&!addp.open){const h=hitSprite(...mouseRay(e));if(h)drag.sprite=h;else if(e.shiftKey){const p=hitPanel(...mouseRay(e));if(p&&grabPanel('mouse',p,...mouseRay(e)))drag.panel=true}}});
+  if(e.button===0&&!gal.open&&!pair.open&&!addp.open&&!kb.open){const h=hitSprite(...mouseRay(e));if(h)drag.sprite=h;else if(e.shiftKey){const p=hitPanel(...mouseRay(e));if(p&&grabPanel('mouse',p,...mouseRay(e)))drag.panel=true}}});
 renderer.domElement.addEventListener('wheel',e=>{const h=hitSprite(...mouseRay(e));
   if(!h){const p=!gal.open&&!pair.open&&!addp.open&&hitPanel(...mouseRay(e));if(!p||p.vid||p.pid==='center')return;e.preventDefault();const a=ensureAdj(p);a.z=Math.max(1,Math.min(5,a.z*(e.deltaY<0?1.08:1/1.08)));panelCanvas(p);
     if(photos.length&&!String(p.pid).startsWith('s')){pins[p.i]=p.pid;savePins()}clearTimeout(hoverS);hoverS=setTimeout(saveAdj,400);return}
@@ -542,7 +595,7 @@ for(let i=0;i<2;i++){
   line.scale.z=4;ctl.add(line);ctls.push({ctl,line});
   const od=()=>{const o=ctl.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3(0,0,-1).applyQuaternion(ctl.getWorldQuaternion(tmpQ));return[o,d]};
   ctl.addEventListener('connected',e=>{ctl.userData.src=e.data});ctl.addEventListener('disconnected',()=>{ctl.userData.src=null});
-  ctl.addEventListener('selectstart',()=>{if(gal.open||pair.open||addp.open)return;const [o,d]=od();ray.set(o,d);if(plusBtn.visible&&ray.intersectObject(plusBtn,false)[0])return;const h=hitSprite(o,d);if(h){ctl.userData.grab=h;ctl.userData.grabbed=true;return}
+  ctl.addEventListener('selectstart',()=>{if(gal.open||pair.open||addp.open||kb.open)return;const [o,d]=od();ray.set(o,d);if(plusBtn.visible&&ray.intersectObject(plusBtn,false)[0])return;const h=hitSprite(o,d);if(h){ctl.userData.grab=h;ctl.userData.grabbed=true;return}
     const p=hitPanel(o,d);if(p)grabPanel(i,p,o,d)});
   ctl.addEventListener('selectend',()=>{if(ctl.userData.grab){ctl.userData.grab=null;saveDecor()}releasePanel(i)});
   ctl.addEventListener('select',()=>{if(ctl.userData.grabbed||(pg[i]&&pg[i].moved)){ctl.userData.grabbed=false;return}actSelect(...od())});
@@ -554,7 +607,7 @@ async function start(m){
   try{const s=await navigator.xr.requestSession(m,{optionalFeatures:['local-floor','hand-tracking']});
     renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);
     sky.visible=floor.visible=m!=='immersive-ar';
-    s.addEventListener('end',()=>{sky.visible=floor.visible=true;world.position.set(0,0,0);world.rotation.set(0,0,0);closeGallery();closePair();closeAdd();plusBtn.visible=false;msg(TX.hi)});
+    s.addEventListener('end',()=>{sky.visible=floor.visible=true;world.position.set(0,0,0);world.rotation.set(0,0,0);closeGallery();closePair();closeAdd();closeKb();plusBtn.visible=false;msg(TX.hi)});
     setTimeout(recenter,600);kickVideo();kickMusic();
   }catch(e){msg(TX.noxr)}
 }
@@ -593,7 +646,7 @@ renderer.setAnimationLoop(()=>{
     }
   }
   // apuntar a un adorno (sin apretar) + palanca: ↑↓ tamaño, ←→ girar
-  if(renderer.xr.isPresenting&&!gal.open&&!pair.open&&!addp.open){
+  if(renderer.xr.isPresenting&&!gal.open&&!pair.open&&!addp.open&&!kb.open){
     for(const [k,{ctl}] of ctls.entries()){if(ctl.userData.grab||pg[k])continue;const gp=ctl.userData.src&&ctl.userData.src.gamepad,ax=gp&&gp.axes;if(!ax||ax.length<4)continue;
       if(Math.abs(ax[3])<.25&&Math.abs(ax[2])<.25)continue;
       const o=ctl.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3(0,0,-1).applyQuaternion(ctl.getWorldQuaternion(tmpQ)),h=hitSprite(o,d);if(!h)continue;
@@ -605,10 +658,10 @@ renderer.setAnimationLoop(()=>{
     for(const {ctl} of ctls){const src=ctl.userData.src,gp=src&&src.gamepad;if(src&&src.handedness==='left')left=ctl;if(!gp)continue;
       const b4=!!(gp.buttons[4]&&gp.buttons[4].pressed),b5=!!(gp.buttons[5]&&gp.buttons[5].pressed),pv=ctl.userData.pb||{};
       if(b4&&!pv.b4&&ctl.userData.grab){deleteSticker(ctl.userData.grab.s);ctl.userData.grab=null}
-      if(b5&&!pv.b5&&src.handedness==='left'){addp.open?closeAdd():openAdd()}
+      if(b5&&!pv.b5&&src.handedness==='left'){if(kb.open)closeKb();else addp.open?closeAdd():openAdd()}
       ctl.userData.pb={b4,b5}}
     if(left&&plusBtn.parent!==left){left.add(plusBtn);plusBtn.position.set(0,.06,-.02);plusBtn.rotation.set(-.9,0,0)}
-    plusBtn.visible=!!left&&!addp.open;
+    plusBtn.visible=!!left&&!addp.open&&!kb.open;
   }
   // foto agarrada dentro de su viñeta
   if(renderer.xr.isPresenting&&Object.keys(pg).length){const hp={};ctls.forEach(({ctl},k)=>{const ax=ctl.userData.src&&ctl.userData.src.gamepad&&ctl.userData.src.gamepad.axes;
@@ -620,7 +673,7 @@ renderer.setAnimationLoop(()=>{
     if(ax&&ax.length>=4){if(Math.abs(ax[3])>.25)resizeS(G.s,1-ax[3]*.025);if(Math.abs(ax[2])>.25)G.s.o.material.rotation-=ax[2]*.04}}
   // resaltar la viñeta a la que apunta el control
   if(gal.open)placeHL(gal.target);
-  else if(pair.open||addp.open)hl.visible=false;
+  else if(pair.open||addp.open||kb.open)hl.visible=false;
   else if(renderer.xr.isPresenting){let hp=null;
     for(const {ctl,line} of ctls){const o=ctl.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3(0,0,-1).applyQuaternion(ctl.getWorldQuaternion(tmpQ));
       ray.set(o,d);const h=ray.intersectObjects(panels.map(p=>p.m),false)[0];line.scale.z=h?h.distance:4;if(h&&!hp)hp=panels.find(p=>p.m===h.object)}
