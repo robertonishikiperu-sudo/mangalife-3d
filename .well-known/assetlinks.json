@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.nishikistudio.mangalife3d",
+    "sha256_cert_fingerprints": ["50:F9:5F:BA:1B:7B:31:2C:99:04:63:9B:85:6B:71:3D:58:C0:A1:FF:F8:F8:C1:F2:9F:41:F5:DE:C2:63:B9:C4"]
+  }
+}]
