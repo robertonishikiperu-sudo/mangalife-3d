@@ -92,7 +92,8 @@ function placeholder(i){
 const pool=()=>photos.length?photos:(samples||(samples=Array.from({length:24},(_,i)=>({id:'s'+i,img:placeholder(i)}))));
 const pick=()=>{const L=pool();return L[Math.floor(rnd()*L.length)]};
 function drawCover(g,img,x,y,w,h,z=1,ox=0,oy=0){const iw=img.width,ih=img.height,s=Math.max(w/iw,h/ih)*z,dw=iw*s,dh=ih*s;g.drawImage(img,x+(w-dw)/2+ox*(dw-w)/2,y+(h-dh)/2+oy*(dh-h)/2,dw,dh)}
-let adj={};const adjOf=p=>{const a=adj[p.i];return a&&a.id===p.pid?a:null};const saveAdj=()=>DB.put('adj',adj).catch(()=>{});
+let adj={};   // cuadre de cada FOTO (zoom y posición), se recuerda en cualquier viñeta
+const adjOf=p=>p&&p.pid&&p.pid!=='center'?adj[p.pid]||null:null;const saveAdj=()=>DB.put('adjP',adj).catch(()=>{});
 async function toCanvas(blob){try{const b=await createImageBitmap(blob);const s=Math.min(1,1024/Math.max(b.width,b.height));
   const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close&&b.close();return c}catch(e){return null}}
 const DB=(()=>{let p;const open=()=>p||(p=new Promise((ok,ko)=>{const q=indexedDB.open('mangalife3d',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)}));
@@ -102,7 +103,7 @@ const savePins=()=>DB.put('pins',pins).catch(()=>{});
 async function loadSaved(){
   try{const ids=await DB.get('photos')||[];const L=[];
     for(const id of ids){const b=await DB.get('ph:'+id);if(b){const c=await toCanvas(b);if(c)L.push({id,img:c})}}
-    pins=await DB.get('pins')||{};decorSaved=await DB.get('decor')||{};adj=await DB.get('adj')||{};music=await DB.get('music')||[];musicOn=(await DB.get('musicOn'))!==false;
+    pins=await DB.get('pins')||{};decorSaved=await DB.get('decor')||{};adj=await DB.get('adjP')||null;if(!adj){adj={};const old=await DB.get('adj')||{};for(const k in old){const a=old[k];if(a&&a.id)adj[a.id]={z:a.z,x:a.x,y:a.y}}if(Object.keys(adj).length)DB.put('adjP',adj).catch(()=>{})}music=await DB.get('music')||[];musicOn=(await DB.get('musicOn'))!==false;
     vpins=await DB.get('vpins')||{};const vl=await DB.get('videos')||[];for(const v of vl){const b=await DB.get('vd:'+v.id);if(b)videos.push({id:v.id,blob:b,thumb:await videoThumb(b)})}
     const old=await DB.get('video');if(old){const v=await addVideo(old);vpins[CENTER]=v.id;saveVpins();DB.del('video').catch(()=>{})}
     stickers=await DB.get('stickers')||null;PRO=(await DB.get('pro'))===true;M360=(await DB.get('m360'))===true;
@@ -343,7 +344,7 @@ const pg={};   // controlador -> {p,start:{x,y},a0:{x,y},moved,t}
 const plane=new THREE.Plane(),nrm=new THREE.Vector3(),hitPt=new THREE.Vector3();
 function panelLocal(p,o,d){p.m.updateMatrixWorld();nrm.set(0,0,1).applyQuaternion(p.m.getWorldQuaternion(tmpQ));plane.setFromNormalAndCoplanarPoint(nrm,p.m.getWorldPosition(new THREE.Vector3()));
   ray.set(o,d);if(!ray.ray.intersectPlane(plane,hitPt))return null;return p.m.worldToLocal(hitPt.clone())}
-function ensureAdj(p){let a=adjOf(p);if(!a){a=adj[p.i]={id:p.pid,z:1,x:0,y:0}}return a}
+function ensureAdj(p){let a=adjOf(p);if(!a){a=adj[p.pid]={z:1,x:0,y:0}}return a}
 function grabPanel(key,p,o,d){
   if(p.vid||p.big&&!photos.length&&p.pid==='center')return false;
   const l=panelLocal(p,o,d);if(!l)return false;const a=ensureAdj(p);
@@ -374,8 +375,8 @@ function dragPanels(handPos){ // handPos: key -> {o,d,stickY}
 }
 function releasePanel(key){const g=pg[key];if(!g)return false;delete pg[key];
   if(g.pair&&pg[g.pair]){const o=pg[g.pair];delete o.pair;o.z0=0;o.l0=null;o.a0={...ensureAdj(o.p)}}
-  if(g.moved){const p=g.p;if(photos.length&&p.pid&&!String(p.pid).startsWith('s')){pins[p.i]=p.pid;savePins()}saveAdj();return true}
-  const a=adj[g.p.i];if(a&&a.z===1&&a.x===0&&a.y===0)delete adj[g.p.i];return false}
+  if(g.moved){const p=g.p;panels.forEach(q=>{if(q!==p&&q.pid===p.pid)panelCanvas(q)});if(photos.length&&p.pid&&!String(p.pid).startsWith('s')){pins[p.i]=p.pid;savePins()}saveAdj();return true}
+  const a=adj[g.p.pid];if(a&&a.z===1&&a.x===0&&a.y===0)delete adj[g.p.pid];return false}
 function moveGrab(s,o,d,dist){const p=o.clone().addScaledVector(d,dist);world.worldToLocal(p);s.o.position.x=p.x;s.o.position.z=p.z;s.y=p.y}
 function resizeS(s,k){const w=Math.min(2.7,Math.max(.12,s.base.x*k));s.base.multiplyScalar(w/s.base.x)}
 
@@ -422,7 +423,7 @@ function iconButton(kind,w,h,act,label){
 const galList=()=>[...okVideos().map(v=>({video:v.id,img:v.thumb})),...pool()];
 function buildGallery(){
   gal.g.clear();gal.hits=[];
-  const music_=gal.view==='music',L=music_?music.slice(songOff()):galList(),per=music_?8:PER,pages=Math.max(1,Math.ceil(L.length/per));gal.page=Math.min(gal.page,pages-1);
+  const music_=gal.view==='music',L=music_?music.slice(songOff()):galList(),per=music_?7:PER,pages=Math.max(1,Math.ceil(L.length/per));gal.page=Math.min(gal.page,pages-1);
   const title=gal.del?TX.delMode:music_?TX.songsT:TX.gal;
   const bg=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.12),new THREE.MeshBasicMaterial({map:tex(txtCanvas(1500,1120,(g,W,H)=>{
     g.fillStyle='#111';g.fillRect(0,0,W,H);g.fillStyle=gal.del?'#ffe3e3':'#fbfaf7';g.fillRect(14,14,W-28,H-28);
@@ -446,7 +447,7 @@ function buildGallery(){
     });
   }else{
     const off=songOff();
-    L.slice(gal.page*8,gal.page*8+8).forEach((s,k)=>{const idx=off+gal.page*8+k,now=audio.el&&!audio.el.paused&&audio.i===idx;
+    L.slice(gal.page*7,gal.page*7+7).forEach((s,k)=>{const idx=off+gal.page*7+k,now=audio.el&&!audio.el.paused&&audio.i===idx;
       put(galSong((now?'♪ ':'')+(s.name||('#'+(idx+1))),1.1,.095,{play:idx},now),-.14,.27-k*.11);
       put(galButton('🗑',.12,.095,{delSong:s.id},true),.53,.27-k*.11)});
   }
@@ -470,7 +471,7 @@ function galSong(label,w,h,act,on){
     g.textAlign='left';g.textBaseline='middle';g.fillText(t,22,H/2+2)}))}));m.userData.act=act;return m}
 /* borrar fotos, videos y canciones */
 function deletePhoto(id){const i=photos.findIndex(p=>p.id===id);if(i<0)return;photos.splice(i,1);DB.del('ph:'+id).catch(()=>{});DB.put('photos',photos.map(p=>p.id)).catch(()=>{});
-  for(const k in pins)if(pins[k]===id)delete pins[k];for(const k in adj)if(adj[k].id===id)delete adj[k];savePins();saveAdj();buildPanels()}
+  for(const k in pins)if(pins[k]===id)delete pins[k];delete adj[id];savePins();saveAdj();buildPanels()}
 function deleteVideo(id){const i=videos.findIndex(v=>v.id===id);if(i<0)return;videos.splice(i,1);DB.del('vd:'+id).catch(()=>{});DB.put('videos',videos.map(x=>({id:x.id}))).catch(()=>{});
   for(const k in vpins)if(vpins[k]===id){const p=panels[k];if(p)detachVideo(p);delete vpins[k]}saveVpins()}
 function deleteSong(id){const i=music.findIndex(m=>m.id===id);if(i<0)return;const cur=i===audio.i,wasPlaying=audio.el&&!audio.el.paused;
@@ -496,10 +497,10 @@ function galAction(a){
   if(a==='mnext'){musicNext();return}
   if(a==='phone'){closeGallery();return openPair()}
   if(a==='add'){closeGallery();$('#fPick').click();const s=renderer.xr.getSession();if(s)s.end();return}
-  if(a==='prev'||a==='next'){const pages=Math.max(1,gal.view==='music'?Math.ceil((music.length-songOff())/8):Math.ceil(galList().length/PER));gal.page=(gal.page+(a==='next'?1:pages-1))%pages;buildGallery();return}
+  if(a==='prev'||a==='next'){const pages=Math.max(1,gal.view==='music'?Math.ceil((music.length-songOff())/7):Math.ceil(galList().length/PER));gal.page=(gal.page+(a==='next'?1:pages-1))%pages;buildGallery();return}
   if(a&&a.video){const p=gal.target;delete pins[p.i];savePins();for(const k in vpins)if(vpins[k]===a.video&&+k!==p.i){const q=panels[k];if(q)detachVideo(q);delete vpins[k]}
     if(attachVideo(p,a.video)){vpins[p.i]=a.video;saveVpins()}closeGallery();return}
-  if(a&&a.photo){const p=gal.target;if(p.vid)stopVideo(p);delete adj[p.i];saveAdj();pins[p.i]=a.photo.id;if(!photos.length)delete pins[p.i];else savePins();setPhoto(p,a.photo);closeGallery()}
+  if(a&&a.photo){const p=gal.target;if(p.vid)stopVideo(p);pins[p.i]=a.photo.id;if(!photos.length)delete pins[p.i];else savePins();setPhoto(p,a.photo);closeGallery()}
 }
 
 /* ---------- recibir fotos y video desde el celular (mismo servidor y códigos que MangaLife) ---------- */
@@ -757,7 +758,7 @@ renderer.setAnimationLoop(()=>{
   renderer.render(scene,camera);
 });
 
-if(location.search.includes('debug'))window.__ml={galAction,openGallery,closePair,panels,get photos(){return photos},get videos(){return videos},get music(){return music},audio};
+if(location.search.includes('debug'))window.__ml={galAction,openGallery,closePair,panels,get adj(){return adj},get photos(){return photos},get videos(){return videos},get music(){return music},audio};
 /* ---------- arranque ---------- */
 (async()=>{
   try{await Promise.all([document.fonts.load('100px Bangers'),document.fonts.load('bold 40px "Comic Neue"')])}catch(e){}
