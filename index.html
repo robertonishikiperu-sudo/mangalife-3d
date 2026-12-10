@@ -145,7 +145,7 @@ const CENTER=layout.length;          // la viñeta grande del centro siempre tie
 const layoutX=[];                    // viñetas extra del modo 360° (PRO): detrás y a los lados
 [83.5,105,126.5,148,169.5].forEach(a=>[a,-a].forEach(b=>{layoutX.push([b*deg,2.38,.62,.44]);layoutX.push([b*deg,.82,.62,.44]);layoutX.push([b*deg,1.6,.6,.66])}));
 let PRO=false,M360=false;
-const okVideos=()=>PRO?videos:videos.slice(-1);          // gratis: 1 video
+const okVideos=()=>PRO?videos.slice(-4):videos.slice(-1); // gratis: 1 video, PRO: 4
 const songOff=()=>PRO?0:Math.max(0,music.length-3);        // gratis: 3 canciones
 /* aviso flotante en 3D (se ve dentro del visor) */
 const toast={s:null,t:0};
