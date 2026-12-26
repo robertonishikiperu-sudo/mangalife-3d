@@ -842,9 +842,9 @@ for(let i=0;i<2;i++){
   const od=()=>{const o=ctl.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3(0,0,-1).applyQuaternion(ctl.getWorldQuaternion(tmpQ));return[o,d]};
   ctl.addEventListener('connected',e=>{ctl.userData.src=e.data});ctl.addEventListener('disconnected',()=>{ctl.userData.src=null});
   ctl.addEventListener('selectstart',()=>{if(gal.open||pair.open||addp.open||kb.open||help.open||delm.open)return;const [o,d]=od();ray.set(o,d);if(plusBtn.visible&&ray.intersectObject(plusBtn,false)[0])return;const h=hitSprite(o,d);if(h){ctl.userData.grab=h;ctl.userData.grabbed=true;ctl.userData.g0={s:h.s,p:h.s.o.position.clone(),t:performance.now()};return}
-    const p=hitPanel(o,d);if(p)grabPanel(i,p,o,d)});
-  ctl.addEventListener('selectend',()=>{if(ctl.userData.grab){ctl.userData.grab=null;saveDecor()}releasePanel(i)});
-  ctl.addEventListener('select',()=>{const g0=ctl.userData.g0;ctl.userData.g0=null;if(ctl.userData.grabbed||(pg[i]&&pg[i].moved)){ctl.userData.grabbed=false;if(g0&&g0.s.it&&g0.s.o.position.distanceTo(g0.p)<.04&&performance.now()-g0.t<700)tapSticker(g0.s);return}actSelect(...od())});
+    const p=hitPanel(o,d);if(p)grabPanel(i,p,o,d);else ctl.userData.spin={a0:Math.atan2(-d.x,-d.z),r0:world.rotation.y,moved:false}});
+  ctl.addEventListener('selectend',()=>{const sp=ctl.userData.spin;ctl.userData.spin=null;if(sp&&sp.moved)ctl.userData.spun=performance.now();if(ctl.userData.grab){ctl.userData.grab=null;saveDecor()}releasePanel(i)});
+  ctl.addEventListener('select',()=>{const sp=ctl.userData.spin;if((sp&&sp.moved)||performance.now()-(ctl.userData.spun||0)<300){ctl.userData.spun=0;return}const g0=ctl.userData.g0;ctl.userData.g0=null;if(ctl.userData.grabbed||(pg[i]&&pg[i].moved)){ctl.userData.grabbed=false;if(g0&&g0.s.it&&g0.s.o.position.distanceTo(g0.p)<.04&&performance.now()-g0.t<700)tapSticker(g0.s);return}actSelect(...od())});
   ctl.addEventListener('squeeze',()=>{const g=ctl.userData.grab;if(g&&!delm.open){ctl.userData.grab=null;ctl.userData.grabbed=true;saveDecor();openDel(g.s);return}actSqueeze(...od())});
 }
 
@@ -899,7 +899,7 @@ renderer.setAnimationLoop(()=>{
   if(renderer.xr.isPresenting&&!gal.open&&!pair.open&&!addp.open&&!kb.open&&!help.open){
     for(const [k,{ctl}] of ctls.entries()){if(ctl.userData.grab||pg[k])continue;const gp=ctl.userData.src&&ctl.userData.src.gamepad,ax=gp&&gp.axes;if(!ax||ax.length<4)continue;
       if(Math.abs(ax[3])<.25&&Math.abs(ax[2])<.25)continue;
-      const o=ctl.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3(0,0,-1).applyQuaternion(ctl.getWorldQuaternion(tmpQ)),h=hitSprite(o,d);if(!h)continue;
+      const o=ctl.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3(0,0,-1).applyQuaternion(ctl.getWorldQuaternion(tmpQ)),h=hitSprite(o,d);if(!h){if(Math.abs(ax[2])>=.35&&Math.abs(ax[2])>Math.abs(ax[3]))world.rotation.y+=ax[2]*.025;continue}
       if(Math.abs(ax[3])>=.25)resizeS(h.s,1-ax[3]*.025);if(Math.abs(ax[2])>=.25)h.s.o.material.rotation-=ax[2]*.04;
       clearTimeout(hoverS);hoverS=setTimeout(saveDecor,600)}
   }
@@ -917,6 +917,10 @@ renderer.setAnimationLoop(()=>{
   // foto agarrada dentro de su viñeta
   if(renderer.xr.isPresenting&&Object.keys(pg).length){const hp={};ctls.forEach(({ctl},k)=>{const ax=ctl.userData.src&&ctl.userData.src.gamepad&&ctl.userData.src.gamepad.axes;
     hp[k]={o:ctl.getWorldPosition(new THREE.Vector3()),d:new THREE.Vector3(0,0,-1).applyQuaternion(ctl.getWorldQuaternion(tmpQ)),stickY:ax&&ax.length>=4?ax[3]:0}});dragPanels(hp)}
+  // girar todas las viñetas: gatillo sostenido en el vacío y mover la mano
+  if(renderer.xr.isPresenting)for(const {ctl} of ctls){const sp=ctl.userData.spin;if(!sp)continue;
+    const d=new THREE.Vector3(0,0,-1).applyQuaternion(ctl.getWorldQuaternion(tmpQ));let da=Math.atan2(-d.x,-d.z)-sp.a0;da=Math.atan2(Math.sin(da),Math.cos(da));
+    if(Math.abs(da)>.05)sp.moved=true;if(sp.moved)world.rotation.y=sp.r0+da*1.4}
   // onomatopeya agarrada con el gatillo: sigue al control; palanca = tamaño y giro
   for(const {ctl} of ctls){const G=ctl.userData.grab;if(!G)continue;
     const o=ctl.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3(0,0,-1).applyQuaternion(ctl.getWorldQuaternion(tmpQ));moveGrab(G.s,o,d,G.dist);
