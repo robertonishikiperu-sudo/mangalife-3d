@@ -298,27 +298,32 @@ function fxTone(c,out,type,f0,f1,t0,dur,peak,lp){const o=c.createOscillator(),g=
   if(lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;o.connect(f).connect(g)}else o.connect(g);g.connect(out);o.start(t0);o.stop(t0+dur+.05)}
 function fxNoise(c,out,t0,dur,peak,ft,f0,f1){const b=c.createBuffer(1,Math.ceil(c.sampleRate*(dur+.1)),c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type=ft;f.frequency.setValueAtTime(f0,t0);f.frequency.exponentialRampToValueAtTime(f1,t0+dur);fxEnv(g,t0,.005,peak,dur);s.connect(f).connect(g).connect(out);s.start(t0);s.stop(t0+dur+.1)}
+let duckT=0,duckV=null;
+function duck(ms){const el=audio&&audio.el;if(!el||el.paused)return;if(duckV==null)duckV=el.volume;clearTimeout(duckT);try{clearInterval(fadeT)}catch(e){}el.volume=Math.min(duckV,.15);
+  duckT=setTimeout(()=>{const v=duckV;duckV=null;if(!el.paused){try{fade(v)}catch(e){el.volume=v}}},ms)}
+let FXC=null;
+function fxCurve(){if(!FXC){FXC=new Float32Array(2048);for(let i=0;i<2048;i++){const x=i/1023.5-1;FXC[i]=Math.tanh(2.6*x)/Math.tanh(2.6)}}return FXC}
 function playFx(kind){
-  const c=ac();if(!c)return;const out=c.createGain(),cmp=c.createDynamicsCompressor();out.gain.value=.85;cmp.threshold.value=-10;cmp.ratio.value=6;out.connect(cmp).connect(c.destination);const t=c.currentTime+.02;
+  const c=ac();if(!c)return;const out=c.createGain(),sh=c.createWaveShaper(),mk=c.createGain();out.gain.value=1.3;sh.curve=fxCurve();mk.gain.value=.97;out.connect(sh).connect(mk).connect(c.destination);duck(kind==='zzz'||kind==='rumble'||kind==='roar'||kind==='confetti'?1700:1100);const t=c.currentTime+.02;
   switch(kind){
-    case 'boom':fxTone(c,out,'sine',130,35,t,.8,1);fxNoise(c,out,t,.55,.8,'lowpass',900,70);break;
-    case 'zap':fxTone(c,out,'sawtooth',1800,150,t,.25,.3,3000);break;
-    case 'wow':fxTone(c,out,'triangle',280,720,t,.35,.5);fxTone(c,out,'triangle',720,480,t+.33,.4,.45);break;
-    case 'pow':fxNoise(c,out,t,.2,.9,'bandpass',1600,350);fxTone(c,out,'square',230,70,t,.16,.25,1200);break;
-    case 'crash':fxNoise(c,out,t,1.1,.6,'highpass',3500,1500);fxNoise(c,out,t,.35,.6,'lowpass',1400,200);break;
-    case 'haha':[0,.17,.34].forEach((d,i)=>fxTone(c,out,'triangle',540-i*40,430-i*40,t+d,.13,.45));break;
-    case 'rumble':fxNoise(c,out,t,1.3,.75,'lowpass',220,60);fxTone(c,out,'sine',58,40,t,1.3,.6);break;
-    case 'heart':[0,.2,.75,.95].forEach(d=>fxTone(c,out,'sine',95,45,t+d,.17,.95));break;
-    case 'sparkle':[0,.08,.16,.24,.32].forEach((d,i)=>fxTone(c,out,'sine',1500+i*350,1520+i*350,t+d,.3,.25));break;
-    case 'zzz':fxTone(c,out,'sawtooth',100,90,t,1.4,.25,500);break;
-    case 'ohno':fxTone(c,out,'triangle',520,260,t,.3,.45);fxTone(c,out,'triangle',390,150,t+.32,.5,.45);break;
-    case 'meow':fxTone(c,out,'sawtooth',520,950,t,.18,.22,1800);fxTone(c,out,'sawtooth',950,430,t+.17,.38,.22,1800);break;
-    case 'woof':[0,.28].forEach(d=>{fxTone(c,out,'sawtooth',320,160,t+d,.16,.35,900);fxNoise(c,out,t+d,.1,.3,'bandpass',900,500)});break;
-    case 'growl':fxTone(c,out,'sawtooth',85,70,t,.9,.4,450);fxNoise(c,out,t,.9,.25,'lowpass',400,150);break;
-    case 'roar':fxTone(c,out,'sawtooth',140,60,t,1.3,.5,700);fxNoise(c,out,t,1.3,.5,'bandpass',700,180);break;
-    case 'bubble':fxTone(c,out,'sine',380,950,t,.12,.4);break;
-    case 'confetti':fxNoise(c,out,t,.15,.9,'bandpass',2000,600);fxTone(c,out,'sine',160,60,t,.25,.6);[.12,.2,.28,.36,.44].forEach((d,i)=>fxTone(c,out,'sine',1600+i*300,1620+i*300,t+d,.3,.2));break;
-    default:fxTone(c,out,'sine',600,1250,t,.09,.45);
+    case 'boom':fxTone(c,out,'sine',130,35,t,.8,1);fxNoise(c,out,t,.55,1,'lowpass',1200,70);break;
+    case 'zap':fxTone(c,out,'sawtooth',2200,150,t,.3,1,4000);fxNoise(c,out,t,.12,.6,'highpass',3000,1500);break;
+    case 'wow':fxTone(c,out,'sawtooth',280,720,t,.4,1,2200);fxTone(c,out,'sawtooth',720,480,t+.38,.45,1,2200);break;
+    case 'pow':fxNoise(c,out,t,.25,1,'bandpass',1600,350);fxTone(c,out,'square',230,70,t,.2,.8,1500);break;
+    case 'crash':fxNoise(c,out,t,1.2,1,'highpass',3500,1200);fxNoise(c,out,t,.4,1,'lowpass',1600,200);break;
+    case 'haha':[0,.17,.34,.51].forEach((d,i)=>fxTone(c,out,'square',560-i*40,440-i*40,t+d,.14,.9,2500));break;
+    case 'rumble':fxNoise(c,out,t,1.3,1,'lowpass',300,60);fxTone(c,out,'sawtooth',58,40,t,1.3,1,300);break;
+    case 'heart':[0,.2,.75,.95].forEach(d=>{fxTone(c,out,'sine',110,45,t+d,.18,1);fxNoise(c,out,t+d,.06,.5,'lowpass',500,200)});break;
+    case 'sparkle':[0,.08,.16,.24,.32,.4].forEach((d,i)=>fxTone(c,out,'triangle',1400+i*320,1420+i*320,t+d,.35,.8));break;
+    case 'zzz':fxTone(c,out,'sawtooth',100,90,t,1.4,1,900);break;
+    case 'ohno':fxTone(c,out,'sawtooth',520,260,t,.35,1,2000);fxTone(c,out,'sawtooth',390,150,t+.36,.55,1,2000);break;
+    case 'meow':fxTone(c,out,'sawtooth',520,950,t,.2,1,2600);fxTone(c,out,'sawtooth',950,430,t+.19,.42,1,2600);break;
+    case 'woof':[0,.3].forEach(d=>{fxTone(c,out,'sawtooth',340,150,t+d,.2,1,1200);fxNoise(c,out,t+d,.14,.9,'bandpass',1000,450)});break;
+    case 'growl':fxTone(c,out,'sawtooth',90,70,t,1.1,1,700);fxNoise(c,out,t,1.1,.8,'lowpass',600,150);break;
+    case 'roar':fxTone(c,out,'sawtooth',150,60,t,1.4,1,900);fxNoise(c,out,t,1.4,1,'bandpass',900,180);break;
+    case 'bubble':fxTone(c,out,'sine',380,950,t,.2,1);fxTone(c,out,'triangle',760,1900,t,.14,.7);break;
+    case 'confetti':fxNoise(c,out,t,.06,1,'bandpass',3800,1800);fxNoise(c,out,t,.09,1,'highpass',2000,1200);fxTone(c,out,'sine',220,70,t,.09,1);fxNoise(c,out,t+.04,.9,.45,'highpass',6000,3500);fxNoise(c,out,t+.1,.7,.3,'bandpass',4500,2500);break;
+    default:fxTone(c,out,'sine',600,1300,t,.18,1);fxTone(c,out,'triangle',1200,2600,t+.02,.12,.7);
   }
 }
 const confs=[];
@@ -326,7 +331,25 @@ const pops=[];
 function popper(){
   const {p:cp,d}=viewer();d.y=0;d.normalize();const wp=cp.clone().addScaledVector(d,1.3);wp.y=cp.y-.15;world.worldToLocal(wp);
   const o=emojiSprite('🎉');o.position.copy(wp);world.add(o);pops.push({o,t0:performance.now()});
-  playFx('confetti');const pos=o.position.clone();pos.y+=.12;confetti(pos);return null;
+  playFx('confetti');const pos=o.position.clone();pos.y+=.12;confetti(pos);streamers(pos);return null;
+}
+const strs=[];
+function streamers(pos){
+  const cols=[0xff3b5c,0xffd400,0x3fc1ff,0x7ddc4a,0xff7ad9,0xffffff,0xff8a00,0x9b6bff];
+  for(let n=0;n<9;n++){const N=26,g=new THREE.BufferGeometry(),P=new Float32Array(N*2*3),I=[];
+    for(let k=0;k<N-1;k++){const a=k*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}g.setIndex(I);g.setAttribute('position',new THREE.BufferAttribute(P,3));
+    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:cols[n%cols.length],side:THREE.DoubleSide,transparent:true,depthWrite:false}));m.frustumCulled=false;world.add(m);
+    const ang=Math.random()*6.283,sp=Math.random()*.5+.45,h=pos.clone(),trail=[];for(let k=0;k<N;k++)trail.push(h.clone());
+    strs.push({m,P,N,h,trail,v:new THREE.Vector3(Math.cos(ang)*sp,Math.random()*.6+.8,Math.sin(ang)*sp),ph:Math.random()*6,w:.022+Math.random()*.01,t0:performance.now()})}
+}
+function stepStreamers(dt){
+  for(let k=strs.length-1;k>=0;k--){const q=strs[k],a=(performance.now()-q.t0)/1000;
+    q.v.y=Math.max(-.3,q.v.y-1.8*dt);q.v.x*=.97;q.v.z*=.97;q.h.x+=q.v.x*dt+Math.sin(a*9+q.ph)*.004;q.h.y+=q.v.y*dt;q.h.z+=q.v.z*dt+Math.cos(a*9+q.ph)*.004;
+    q.trail.pop();q.trail.unshift(q.h.clone());
+    for(let i=0;i<q.N;i++){const p=q.trail[i],tw=Math.sin(i*.7+a*8+q.ph),w=q.w*(1-i/q.N*.4);
+      q.P.set([p.x+tw*w,p.y+Math.cos(i*.7+a*8)*w*.6,p.z-tw*w*.3],i*6);q.P.set([p.x-tw*w,p.y-Math.cos(i*.7+a*8)*w*.6,p.z+tw*w*.3],i*6+3)}
+    q.m.geometry.attributes.position.needsUpdate=true;q.m.material.opacity=Math.max(0,1-Math.max(0,a-2.4)/.8);
+    if(a>3.2){world.remove(q.m);q.m.geometry.dispose();q.m.material.dispose();strs.splice(k,1)}}
 }
 function stepPops(){
   for(let k=pops.length-1;k>=0;k--){const q=pops[k],o=q.o,a=(performance.now()-q.t0)/1000,sc=.36*(a<.15?.6+a/.15*.6:1.2);o.scale.set(sc,sc,1);
@@ -841,6 +864,7 @@ const clock=new THREE.Clock();
 renderer.setAnimationLoop(()=>{
   const t=clock.getElapsedTime(),now=performance.now();
   if(pops.length)stepPops();
+  if(strs.length)stepStreamers(Math.min(.05,t-(window.__lastT||t)));
   if(confs.length){stepConfetti(Math.min(.05,t-(window.__lastT||t)))}window.__lastT=t;
   if(!renderer.xr.isPresenting){camera.rotation.set(0,0,0);camera.rotateY(-yaw);camera.rotateX(-pitch)}
   sprites.forEach(s=>{s.o.position.y=s.y+Math.sin(t*1.6+s.ph)*.05;const k=1+Math.sin(t*2.2+s.ph)*.05;s.o.scale.set(s.base.x*k,s.base.y*k,1)});
