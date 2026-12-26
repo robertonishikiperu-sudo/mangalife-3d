@@ -282,8 +282,68 @@ function addDecor(){
 const saveDecor=()=>{stickers=sprites.map(s=>({...s.it,x:s.o.position.x,y:s.y,z:s.o.position.z,sx:s.base.x,sy:s.base.y,r:s.o.material.rotation}));sprites.forEach((s,i)=>s.it=stickers[i]);DB.put('stickers',stickers).catch(()=>{})};
 function deleteSticker(s){const i=sprites.indexOf(s);if(i<0)return;world.remove(s.o);s.o.material.map.dispose();s.o.material.dispose();sprites.splice(i,1);saveDecor()}
 function addSticker(k,t,col){
+  if(k==='emo'&&t==='🎉')return popper();
   const {p:cp,d}=viewer();d.y=0;d.normalize();const side=new THREE.Vector3(-d.z,0,d.x),wp=cp.clone().addScaledVector(d,1.3).addScaledVector(side,(Math.random()-.5)*.6);wp.y=cp.y-.05+(Math.random()-.5)*.3;world.worldToLocal(wp);
-  const s=makeSticker({k,t,col,x:wp.x,y:wp.y,z:wp.z});saveDecor();return s;
+  const s=makeSticker({k,t,col,x:wp.x,y:wp.y,z:wp.z});saveDecor();
+  try{if(k==='sfx'){const i=TX.sfxAll.indexOf(t);playFx(i>=0?FXMAP[i]:'boom')}else if(k==='bub')playFx('bubble');else playFx('pop')}catch(e){}
+  return s;
+}
+
+/* ---------- efectos de sonido (creados por código, sin archivos) y confeti ---------- */
+const FXMAP=['boom','zap','wow','pow','crash','haha','boom','rumble','heart','sparkle','zzz','ohno','meow','woof','growl','roar'];
+let AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
+function fxEnv(g,t0,a,peak,dur){g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(peak,t0+a);g.gain.exponentialRampToValueAtTime(.0001,t0+dur)}
+function fxTone(c,out,type,f0,f1,t0,dur,peak,lp){const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f1,t0+dur);fxEnv(g,t0,.01,peak,dur);
+  if(lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;o.connect(f).connect(g)}else o.connect(g);g.connect(out);o.start(t0);o.stop(t0+dur+.05)}
+function fxNoise(c,out,t0,dur,peak,ft,f0,f1){const b=c.createBuffer(1,Math.ceil(c.sampleRate*(dur+.1)),c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type=ft;f.frequency.setValueAtTime(f0,t0);f.frequency.exponentialRampToValueAtTime(f1,t0+dur);fxEnv(g,t0,.005,peak,dur);s.connect(f).connect(g).connect(out);s.start(t0);s.stop(t0+dur+.1)}
+function playFx(kind){
+  const c=ac();if(!c)return;const out=c.createGain(),cmp=c.createDynamicsCompressor();out.gain.value=.85;cmp.threshold.value=-10;cmp.ratio.value=6;out.connect(cmp).connect(c.destination);const t=c.currentTime+.02;
+  switch(kind){
+    case 'boom':fxTone(c,out,'sine',130,35,t,.8,1);fxNoise(c,out,t,.55,.8,'lowpass',900,70);break;
+    case 'zap':fxTone(c,out,'sawtooth',1800,150,t,.25,.3,3000);break;
+    case 'wow':fxTone(c,out,'triangle',280,720,t,.35,.5);fxTone(c,out,'triangle',720,480,t+.33,.4,.45);break;
+    case 'pow':fxNoise(c,out,t,.2,.9,'bandpass',1600,350);fxTone(c,out,'square',230,70,t,.16,.25,1200);break;
+    case 'crash':fxNoise(c,out,t,1.1,.6,'highpass',3500,1500);fxNoise(c,out,t,.35,.6,'lowpass',1400,200);break;
+    case 'haha':[0,.17,.34].forEach((d,i)=>fxTone(c,out,'triangle',540-i*40,430-i*40,t+d,.13,.45));break;
+    case 'rumble':fxNoise(c,out,t,1.3,.75,'lowpass',220,60);fxTone(c,out,'sine',58,40,t,1.3,.6);break;
+    case 'heart':[0,.2,.75,.95].forEach(d=>fxTone(c,out,'sine',95,45,t+d,.17,.95));break;
+    case 'sparkle':[0,.08,.16,.24,.32].forEach((d,i)=>fxTone(c,out,'sine',1500+i*350,1520+i*350,t+d,.3,.25));break;
+    case 'zzz':fxTone(c,out,'sawtooth',100,90,t,1.4,.25,500);break;
+    case 'ohno':fxTone(c,out,'triangle',520,260,t,.3,.45);fxTone(c,out,'triangle',390,150,t+.32,.5,.45);break;
+    case 'meow':fxTone(c,out,'sawtooth',520,950,t,.18,.22,1800);fxTone(c,out,'sawtooth',950,430,t+.17,.38,.22,1800);break;
+    case 'woof':[0,.28].forEach(d=>{fxTone(c,out,'sawtooth',320,160,t+d,.16,.35,900);fxNoise(c,out,t+d,.1,.3,'bandpass',900,500)});break;
+    case 'growl':fxTone(c,out,'sawtooth',85,70,t,.9,.4,450);fxNoise(c,out,t,.9,.25,'lowpass',400,150);break;
+    case 'roar':fxTone(c,out,'sawtooth',140,60,t,1.3,.5,700);fxNoise(c,out,t,1.3,.5,'bandpass',700,180);break;
+    case 'bubble':fxTone(c,out,'sine',380,950,t,.12,.4);break;
+    case 'confetti':fxNoise(c,out,t,.15,.9,'bandpass',2000,600);fxTone(c,out,'sine',160,60,t,.25,.6);[.12,.2,.28,.36,.44].forEach((d,i)=>fxTone(c,out,'sine',1600+i*300,1620+i*300,t+d,.3,.2));break;
+    default:fxTone(c,out,'sine',600,1250,t,.09,.45);
+  }
+}
+const confs=[];
+const pops=[];
+function popper(){
+  const {p:cp,d}=viewer();d.y=0;d.normalize();const wp=cp.clone().addScaledVector(d,1.3);wp.y=cp.y-.15;world.worldToLocal(wp);
+  const o=emojiSprite('🎉');o.position.copy(wp);world.add(o);pops.push({o,t0:performance.now()});
+  playFx('confetti');const pos=o.position.clone();pos.y+=.12;confetti(pos);return null;
+}
+function stepPops(){
+  for(let k=pops.length-1;k>=0;k--){const q=pops[k],o=q.o,a=(performance.now()-q.t0)/1000,sc=.36*(a<.15?.6+a/.15*.6:1.2);o.scale.set(sc,sc,1);
+    if(a>1.6)o.material.opacity=Math.max(0,1-(a-1.6)/.6);
+    if(a>2.3){world.remove(o);o.material.map.dispose();o.material.dispose();pops.splice(k,1)}}
+}
+function confetti(pos){
+  const N=180,P=new Float32Array(N*3),C=new Float32Array(N*3),V=[],cols=[[1,.83,0],[.91,.13,.16],[.3,.79,.94],[.5,.9,.4],[1,.42,.7],[1,1,1]];
+  for(let i=0;i<N;i++){P[i*3]=pos.x;P[i*3+1]=pos.y+.1;P[i*3+2]=pos.z;C.set(cols[i%cols.length],i*3);const a=Math.random()*6.283,u=Math.random()*.8+.3;V.push([Math.cos(a)*u,Math.random()*1.2+.8,Math.sin(a)*u])}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));
+  const o=new THREE.Points(g,new THREE.PointsMaterial({size:.03,vertexColors:true,transparent:true,depthWrite:false}));world.add(o);confs.push({o,V,t0:performance.now()});
+}
+function stepConfetti(dt){
+  for(let k=confs.length-1;k>=0;k--){const c=confs[k],age=(performance.now()-c.t0)/1000,A=c.o.geometry.attributes.position,P=A.array;
+    c.V.forEach((v,i)=>{v[1]=Math.max(-.6,v[1]-2*dt);v[0]*=.98;v[2]*=.98;P[i*3]+=v[0]*dt+Math.sin(age*6+i)*.002;P[i*3+1]+=v[1]*dt;P[i*3+2]+=v[2]*dt});
+    A.needsUpdate=true;c.o.material.opacity=Math.max(0,1-Math.max(0,age-2.2));
+    if(age>3.3){world.remove(c.o);c.o.geometry.dispose();c.o.material.dispose();confs.splice(k,1)}}
 }
 
 /* ---------- panel de adornos: onomatopeyas, globos y emojis ---------- */
@@ -780,6 +840,8 @@ $('#fPick').onchange=async e=>{let files=[...e.target.files];e.target.value='';i
 const clock=new THREE.Clock();
 renderer.setAnimationLoop(()=>{
   const t=clock.getElapsedTime(),now=performance.now();
+  if(pops.length)stepPops();
+  if(confs.length){stepConfetti(Math.min(.05,t-(window.__lastT||t)))}window.__lastT=t;
   if(!renderer.xr.isPresenting){camera.rotation.set(0,0,0);camera.rotateY(-yaw);camera.rotateX(-pitch)}
   sprites.forEach(s=>{s.o.position.y=s.y+Math.sin(t*1.6+s.ph)*.05;const k=1+Math.sin(t*2.2+s.ph)*.05;s.o.scale.set(s.base.x*k,s.base.y*k,1)});
   if(now>nextSwap){swapOne();nextSwap=now+2500}
