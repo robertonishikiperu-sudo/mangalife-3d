@@ -302,7 +302,7 @@ function fxNoise(c,out,t0,dur,peak,ft,f0,f1){const b=c.createBuffer(1,Math.ceil(
 let duckT=0,duckV=null;
 function duck(ms){const el=audio&&audio.el;if(!el||el.paused)return;if(duckV==null)duckV=el.volume;clearTimeout(duckT);try{clearInterval(fadeT)}catch(e){}el.volume=Math.min(duckV,.15);
   duckT=setTimeout(()=>{const v=duckV;duckV=null;if(!el.paused){try{fade(v)}catch(e){el.volume=v}}},ms)}
-const FXFILE={boom:'sonidos/boom.mp3',zap:'sonidos/zas.mp3',wow:'sonidos/wow.mp3',pow:'sonidos/pow.mp3',crash:'sonidos/crash.mp3',haha:'sonidos/jaja.mp3',rumble:'sonidos/gogogo.mp3',heart:'sonidos/dokidoki.mp3',sparkle:'sonidos/kirakira.mp3',zzz:'sonidos/zzz.mp3',ohno:'sonidos/ohno.mp3',woof:'sonidos/guau.mp3',roar:'sonidos/roar.mp3',growl:'sonidos/grrr.mp3',confetti:'sonidos/confeti.mp3',meow:'sonidos/miau.mp3'};setTimeout(()=>{try{ac()}catch(e){}},1500);const FXBUF={};let FXLOAD=false;
+const FXFILE={boom:'sonidos/boom.mp3',zap:'sonidos/zas.mp3',wow:'sonidos/wow.mp3',pow:'sonidos/pow.mp3',crash:'sonidos/crash.mp3',haha:'sonidos/jaja.mp3',rumble:'sonidos/gogogo.mp3',heart:'sonidos/dokidoki.mp3',sparkle:'sonidos/kirakira.mp3',zzz:'sonidos/zzz.mp3',ohno:'sonidos/ohno.mp3',woof:'sonidos/guau.mp3',roar:'sonidos/roar.mp3',growl:'sonidos/grrr.mp3',confetti:'sonidos/confeti.mp3',meow:'sonidos/miau.mp3',kiss:'sonidos/beso.mp3',applause:'sonidos/aplausos.mp3',sob:'sonidos/llanto.mp3',scream:'sonidos/grito.mp3',ghost:'sonidos/fantasma.mp3',cake:'sonidos/cumpleanos.mp3',fire:'sonidos/fuego.mp3',angry:'sonidos/enojo.mp3',yuck:'sonidos/puaj.mp3',fart:'sonidos/pedo.mp3'};setTimeout(()=>{try{ac()}catch(e){}},1500);const FXBUF={};let FXLOAD=false;
 function fxLoad(c){if(FXLOAD)return;FXLOAD=true;for(const [k,u] of Object.entries(FXFILE))fetch(u).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>c.decodeAudioData(b,ok,no))).then(buf=>{FXBUF[k]=buf}).catch(()=>{})}
 let FXC=null;
 function fxCurve(){if(!FXC){FXC=new Float32Array(2048);for(let i=0;i<2048;i++){const x=i/1023.5-1;FXC[i]=Math.tanh(2.6*x)/Math.tanh(2.6)}}return FXC}
@@ -332,7 +332,8 @@ function playFx(kind){
 }
 const confs=[];
 const pops=[];
-function sfxKind(it){if(it.k==='bub')return 'bubble';if(it.k!=='sfx')return 'pop';for(const L of LANGS){const i=(I18ALL[L]||{}).sfxAll?I18ALL[L].sfxAll.indexOf(it.t):-1;if(i>=0)return FXMAP[i]}return 'boom'}
+const EMOFX={'💋':'kiss','👏':'applause','😂':'haha','😭':'sob','😱':'scream','👻':'ghost','🎂':'cake','❤️':'heart','⭐':'sparkle','🔥':'fire','😡':'angry','🤢':'yuck','💩':'fart'};
+function sfxKind(it){if(it.k==='bub')return 'bubble';if(it.k==='emo')return EMOFX[it.t]||'pop';if(it.k!=='sfx')return 'pop';for(const L of LANGS){const i=(I18ALL[L]||{}).sfxAll?I18ALL[L].sfxAll.indexOf(it.t):-1;if(i>=0)return FXMAP[i]}return 'boom'}
 function tapSticker(s){const it=s.it||{};if(it.t==='🎉')return firePop(s);playFx(sfxKind(it));s.kick=performance.now()}
 function firePop(s){if(!s||!s.o)return;playFx('confetti');const pos=s.o.position.clone();pos.y+=.1;confetti(pos);streamers(pos);s.kick=performance.now()}
 function popper(){
