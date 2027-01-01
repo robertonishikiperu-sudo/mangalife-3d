@@ -115,6 +115,7 @@ const DB=(()=>{let p;const open=()=>p||(p=new Promise((ok,ko)=>{const q=indexedD
   return{get:k=>run('readonly',s=>s.get(k)),put:(k,v)=>run('readwrite',s=>{s.put(v,k)}),del:k=>run('readwrite',s=>{s.delete(k)})}})();
 const savePins=()=>DB.put('pins',pins).catch(()=>{});
 async function loadSaved(){
+  await devCheck();
   try{const ids=await DB.get('photos')||[];const L=[];
     for(const id of ids){const b=await DB.get('ph:'+id);if(b){const c=await toCanvas(b);if(c)L.push({id,img:c})}}
     pins=await DB.get('pins')||{};decorSaved=await DB.get('decor')||{};adj=await DB.get('adjP')||null;if(!adj){adj={};const old=await DB.get('adj')||{};for(const k in old){const a=old[k];if(a&&a.id)adj[a.id]={z:a.z,x:a.x,y:a.y}}if(Object.keys(adj).length)DB.put('adjP',adj).catch(()=>{})}music=await DB.get('music')||[];musicOn=(await DB.get('musicOn'))!==false;
@@ -161,9 +162,16 @@ const CENTER=layout.length;          // la viñeta grande del centro siempre tie
 const layoutX=[];                    // viñetas extra del modo 360° (PRO): detrás y a los lados
 [83.5,105,126.5,148,169.5].forEach(a=>[a,-a].forEach(b=>{layoutX.push([b*deg,2.38,.62,.44]);layoutX.push([b*deg,.82,.62,.44]);layoutX.push([b*deg,1.6,.6,.66])}));
 let PRO=false,M360=false;
-/* modos: APP = instalada desde la tienda de Meta; DEV = tu modo de pruebas (?dev) */
+/* modos: APP = instalada desde la tienda de Meta; DEV = tu modo de pruebas (?dev=CLAVE) */
 const APP='getDigitalGoodsService' in window||/[?&]app\b/.test(location.search);
-const DEV=(()=>{try{if(/[?&]dev\b/.test(location.search))localStorage.setItem('ml3d_dev','1');if(/[?&]nodev\b/.test(location.search))localStorage.removeItem('ml3d_dev');return localStorage.getItem('ml3d_dev')==='1'}catch(e){return false}})();
+/* modo de pruebas: solo con la clave secreta de Roberto (?dev=CLAVE). Aquí solo está su huella, no la clave. */
+let DEV=false;const DEVH='4b0bc9e533ca7c67ff3809e5fbbc5b035cbe6b27c7ded8698cea307f131c9eb4';
+async function devCheck(){try{const q=new URLSearchParams(location.search);localStorage.removeItem('ml3d_dev');
+  if(q.has('nodev')){localStorage.removeItem('ml3d_devkey');return}
+  const k=(q.get('dev')||localStorage.getItem('ml3d_devkey')||'').trim().toUpperCase();if(!k)return;
+  const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));
+  const hx=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(hx===DEVH){DEV=true;localStorage.setItem('ml3d_devkey',k)}else localStorage.removeItem('ml3d_devkey')}catch(e){DEV=false}}
 const PRO_SKU='mangalife3d_pro',BILLING='https://quest.meta.com/billing';
 async function checkPurchases(){   // pregunta a Meta si ya compró PRO; si falla, se queda lo recordado
   if(!('getDigitalGoodsService' in window))return;
