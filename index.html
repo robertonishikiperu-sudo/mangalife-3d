@@ -173,16 +173,21 @@ async function devCheck(){try{const q=new URLSearchParams(location.search);local
   const hx=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');
   if(hx===DEVH){DEV=true;localStorage.setItem('ml3d_devkey',k)}else localStorage.removeItem('ml3d_devkey')}catch(e){DEV=false}}
 const PRO_SKU='mangalife3d_pro',BILLING='https://quest.meta.com/billing';
-async function checkPurchases(){   // pregunta a Meta si ya compró PRO; si falla, se queda lo recordado
-  if(!('getDigitalGoodsService' in window))return;
+async function checkPurchases(){   // pregunta a Meta si ya compró PRO; si falla, se queda lo recordado. Devuelve true si Meta dice que ya lo compró.
+  if(!('getDigitalGoodsService' in window))return false;
   try{const s=await window.getDigitalGoodsService(BILLING);const list=await s.listPurchases();
-    if(list.some(p=>p.itemId===PRO_SKU||p.sku===PRO_SKU)){if(!PRO){PRO=true;DB.put('proOwned',true).catch(()=>{});buildPanels();if(addp.open)buildAdd()}}}catch(e){}
+    if(list.some(p=>p.itemId===PRO_SKU||p.sku===PRO_SKU)){if(!PRO){PRO=true;DB.put('proOwned',true).catch(()=>{});buildPanels();if(addp.open)buildAdd()}return true}}catch(e){}
+  return false;
 }
 async function buyPro(){
+  // Meta a veces cobra y aun así devuelve un error: por eso, pase lo que pase, al final se le pregunta a Meta si ya está comprado.
+  let ok=false,cancel=false;
   try{const req=new PaymentRequest([{supportedMethods:BILLING,data:{sku:PRO_SKU}}],{total:{label:'Total',amount:{currency:'USD',value:'0'}}});
-    const res=await req.show();const tok=res.details&&res.details.purchaseToken;await DB.put('proOwned',true).catch(()=>{});await res.complete('success');
-    PRO=true;buildPanels();buildAdd();toast3d(TX.bought);
-  }catch(e){toast3d(TX.buyFail)}
+    const res=await req.show();ok=true;try{await res.complete('success')}catch(e){}
+  }catch(e){cancel=e&&e.name==='AbortError'}   // AbortError = la persona cerró la ventana sin pagar
+  let owned=false;for(let i=0;i<(cancel?1:4)&&!owned;i++){owned=await checkPurchases();if(!owned)await new Promise(r=>setTimeout(r,1500))}
+  if(ok||owned){PRO=true;DB.put('proOwned',true).catch(()=>{});buildPanels();buildAdd();toast3d(TX.bought)}
+  else toast3d(TX.buyFail);
 }
 const okVideos=()=>PRO?videos.slice(-4):videos.slice(-1); // gratis: 1 video, PRO: 4
 const songOff=()=>PRO?0:Math.max(0,music.length-3);        // gratis: 3 canciones
