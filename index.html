@@ -595,7 +595,9 @@ function txtCanvas(w,h,draw){const c=document.createElement('canvas');c.width=w;
 function galButton(label,w,h,act,red){
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex(txtCanvas(Math.round(w*1000),Math.round(h*1000),(g,W,H)=>{
     g.fillStyle='#111';g.fillRect(0,0,W,H);g.fillStyle=red?'#e8202a':'#fff';g.fillRect(8,8,W-16,H-16);
-    g.fillStyle=red?'#fff':'#111';g.font=`${Math.round(H*.55)}px Bangers, Impact, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(label,W/2,H/2+3)}))}));
+    g.fillStyle=red?'#fff':'#111';let fs=Math.round(H*.55);const fnt=()=>g.font=`${fs}px Bangers, Impact, sans-serif`;fnt();
+    while(fs>H*.28&&g.measureText(label).width>W-44){fs-=2;fnt()} // si el texto no cabe, se achica la letra
+    g.textAlign='center';g.textBaseline='middle';g.fillText(label,W/2,H/2+3)}))}));
   m.userData.act=act;return m;
 }
 function iconButton(kind,w,h,act,label){
